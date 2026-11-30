@@ -12,11 +12,10 @@
     "profileSecurity": "Profile & Security",
     "signOut": "Sign Out",
     "notifications": "Notifications",
-    "newCount": "2 New",
-    "notifSkillTitle": "Verified Skills Added!",
-    "notifSkillDesc": "Your Agritech IoT certificate added 2 verified skills to your Job Profile.",
-    "notifMeetingTitle": "Q3 Audit Meeting Scheduled",
-    "notifMeetingDesc": "Green Valley Cooperative executive meeting set for this Friday.",
+    "markAllRead": "Mark all as read",
+    "allCaughtUp": "You're all caught up!",
+    "noNotificationsDesc": "New updates on courses, cooperative loans, and job applications will appear here.",
+    "aiAdvisor": "AI Advisor",
     "openMenu": "Open navigation menu",
     "closeMenu": "Close navigation menu",
     "language": "Language"
@@ -83,8 +82,53 @@
     "EMPLOYER": "Employer / Recruiter",
     "SUPER_ADMIN": "Super Admin"
   },
+  "ai": {
+    "title": "HEXORA Intelligence Advisor",
+    "subtitle": "Context-aware guidance for {{workspace}}",
+    "placeholder": "Ask about your courses, cooperative loans, or career matches...",
+    "send": "Send",
+    "thinking": "Analyzing your live workspace data...",
+    "modeLlm": "Gemini Live",
+    "modeData": "Smart Data Engine",
+    "welcome": "Hello! I am your HEXORA Cooperative & Learning Advisor. Ask me anything about your live progress, cooperative eligibility, or career opportunities.",
+    "error": "Unable to reach the AI Advisor right now. Please try again.",
+    "close": "Close AI Advisor",
+    "quickPrompts": {
+      "LEARNER": [
+        "Summarize my course progress",
+        "Which assessment should I take next?",
+        "How do certificates boost job matches?"
+      ],
+      "TRAINER": [
+        "Analyze my course completion rates",
+        "Tips to improve quiz pass rates",
+        "Draft a module outline"
+      ],
+      "COOPERATIVE_MEMBER": [
+        "Check my loan eligibility from my savings",
+        "Explain my share capital & dividends",
+        "Summarize my active EMI status"
+      ],
+      "COOPERATIVE_ADMIN": [
+        "Summarize society treasury & loan risks",
+        "Which approvals need immediate action?",
+        "Cooperative audit checklist"
+      ],
+      "JOB_SEEKER": [
+        "Which jobs best match my LMS skills?",
+        "How can I raise my readiness score?",
+        "Summarize my application statuses"
+      ],
+      "EMPLOYER": [
+        "Identify top LMS-certified candidates",
+        "Summarize my hiring pipeline",
+        "Tips for writing rural agritech job posts"
+      ]
+    }
+  },
   "actions": {
     "loading": "Loading...",
+    "saving": "Saving...",
     "save": "Save",
     "cancel": "Cancel",
     "submit": "Submit",

@@ -15,6 +15,7 @@ import {
   XCircle,
   Landmark,
   Cpu,
+  Download,
 } from 'lucide-react';
 
 export const AdminERPView: React.FC = () => {
@@ -22,6 +23,7 @@ export const AdminERPView: React.FC = () => {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [actionId, setActionId] = useState<string | null>(null);
+  const [exportNotice, setExportNotice] = useState<string | null>(null);
 
   useEffect(() => {
     fetchAdminOverview();
@@ -43,6 +45,7 @@ export const AdminERPView: React.FC = () => {
     try {
       setActionId(loanId);
       await api.patch(`/erp/loans/${loanId}/status`, { status });
+      window.dispatchEvent(new CustomEvent('hexora:refresh-notifications'));
       await fetchAdminOverview();
     } catch (err: any) {
       alert(err.message || 'Failed to update loan status.');
@@ -55,6 +58,7 @@ export const AdminERPView: React.FC = () => {
     try {
       setActionId(memberId);
       await api.patch(`/erp/members/${memberId}/status`, { status });
+      window.dispatchEvent(new CustomEvent('hexora:refresh-notifications'));
       await fetchAdminOverview();
     } catch (err: any) {
       alert(err.message || 'Failed to update member status.');
@@ -93,8 +97,84 @@ export const AdminERPView: React.FC = () => {
     activeLoanPortfolio: 0,
   };
   const pendingLoans = data?.pendingLoans || [];
+  const recentLoans = data?.recentLoans || [];
+  const loanBreakdown = data?.loanBreakdown || {
+    PENDING: { count: 0, amount: 0 },
+    APPROVED: { count: 0, amount: 0 },
+    REJECTED: { count: 0, amount: 0 },
+  };
   const pendingMembers = data?.pendingMembers || [];
   const recentFinancials = data?.recentFinancials || [];
+
+  const totalCapitalPool = (stats.totalShareCapital || 0) + (stats.totalSavingsDeposits || 0);
+  const liquidityRatio =
+    totalCapitalPool > 0
+      ? Math.round(((stats.activeLoanPortfolio || 0) / totalCapitalPool) * 100)
+      : 0;
+
+  const verificationRate =
+    stats.totalMembers > 0 ? Math.round((stats.activeMembers / stats.totalMembers) * 100) : 0;
+
+  const liquidityBadge =
+    liquidityRatio < 75
+      ? { label: t('dashboard:erp.healthHealthy'), cls: 'bg-emerald-100 text-emerald-800' }
+      : liquidityRatio <= 90
+      ? { label: t('dashboard:erp.healthModerate'), cls: 'bg-amber-100 text-amber-800' }
+      : { label: t('dashboard:erp.healthHigh'), cls: 'bg-rose-100 text-rose-800' };
+
+  const escapeCsv = (val: unknown) => {
+    const str = String(val ?? '').replace(/"/g, '""');
+    return `"${str}"`;
+  };
+
+  const handleExportAuditCsv = () => {
+    const lines: string[] = [];
+    lines.push('HEXORA Cooperative Governance & Financial Audit Report');
+    lines.push(`Society,${escapeCsv(coop?.name || 'Cooperative')}`);
+    lines.push(`Registration,${escapeCsv(coop?.registrationNumber || '')}`);
+    lines.push(`Generated,${escapeCsv(new Date().toISOString().split('T')[0])}`);
+    lines.push('');
+    lines.push('Society Financial Summary');
+    lines.push('Metric,Amount (INR)');
+    lines.push(`Total Share Capital,${stats.totalShareCapital || 0}`);
+    lines.push(`Member Savings Pool,${stats.totalSavingsDeposits || 0}`);
+    lines.push(`Active Disbursed Loans,${stats.activeLoanPortfolio || 0}`);
+    lines.push(`Pending Loans Requested,${loanBreakdown.PENDING?.amount || 0}`);
+    lines.push(`Net Treasury Balance,${stats.netBalance || 0}`);
+    lines.push('');
+    lines.push('Loan Queue & Portfolio Table');
+    lines.push('Loan ID,Member Name,Purpose,Principal (INR),Tenure (Months),Monthly EMI (INR),Status,Date');
+
+    recentLoans.forEach((loan: any) => {
+      lines.push(
+        [
+          escapeCsv(loan.id),
+          escapeCsv(loan.member?.user?.fullName || 'Member'),
+          escapeCsv(loan.purpose),
+          loan.principalAmount || 0,
+          loan.tenureMonths || 0,
+          loan.monthlyEmi || 0,
+          escapeCsv(loan.status),
+          escapeCsv(formatDateIN(loan.appliedAt, 'en')),
+        ].join(',')
+      );
+    });
+
+    const csvContent = '\uFEFF' + lines.join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const dateStr = new Date().toISOString().split('T')[0];
+    link.href = url;
+    link.download = `hexora-cooperative-audit-${dateStr}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    setExportNotice(t('dashboard:erp.exportSuccess'));
+    setTimeout(() => setExportNotice(null), 4000);
+  };
 
   return (
     <div className="space-y-8">
@@ -205,11 +285,30 @@ export const AdminERPView: React.FC = () => {
       </div>
 
       {/* Governance & Audit Highlights */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs">
-        <h2 className="text-base font-bold text-slate-900 flex items-center mb-4">
-          <Landmark className="w-4 h-4 mr-2 text-blue-700" />
-          {t('dashboard:erp.auditHighlightsTitle')}
-        </h2>
+      <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h2 className="text-base font-bold text-slate-900 flex items-center">
+            <Landmark className="w-4 h-4 mr-2 text-blue-700 shrink-0" />
+            <span>{t('dashboard:erp.auditHighlightsTitle')}</span>
+          </h2>
+
+          <button
+            type="button"
+            onClick={handleExportAuditCsv}
+            className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-xs inline-flex items-center self-start sm:self-auto transition-colors"
+          >
+            <Download className="w-3.5 h-3.5 mr-1.5 text-teal-400" />
+            {t('dashboard:erp.exportAuditCsv')}
+          </button>
+        </div>
+
+        {exportNotice && (
+          <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center">
+            <CheckCircle2 className="w-4 h-4 mr-2 text-emerald-600 shrink-0" />
+            <span>{exportNotice}</span>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-100">
             <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -234,6 +333,54 @@ export const AdminERPView: React.FC = () => {
             <p className="text-xl font-black text-blue-800 mt-1">
               {formatCurrencyINR(stats.activeLoanPortfolio, i18n.language)}
             </p>
+          </div>
+        </div>
+
+        {/* Liquidity Ratio, Verification Progress & Loan Portfolio Breakdown */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
+          <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100 flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-slate-700">
+                {t('dashboard:erp.liquidityRatio')}
+              </span>
+              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${liquidityBadge.cls}`}>
+                {liquidityBadge.label}
+              </span>
+            </div>
+            <p className="text-2xl font-black text-slate-900 mt-2">{liquidityRatio}%</p>
+          </div>
+
+          <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100 flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-slate-700">
+                {t('dashboard:erp.memberVerificationRate')}
+              </span>
+              <span className="text-xs font-black text-blue-700">{verificationRate}%</span>
+            </div>
+            <div className="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden mt-3">
+              <div
+                className="h-full bg-blue-600 rounded-full transition-all"
+                style={{ width: `${verificationRate}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
+            <span className="text-xs font-bold text-slate-700 block mb-2">
+              {t('dashboard:erp.loanPortfolioBreakdown')}
+            </span>
+            <div className="space-y-1 text-[11px]">
+              {(['PENDING', 'APPROVED', 'REJECTED'] as const).map((st) => (
+                <div key={st} className="flex items-center justify-between">
+                  <span className="text-slate-600 font-medium">
+                    {t(`dashboard:erp.status.${st}`)} ({loanBreakdown[st]?.count || 0})
+                  </span>
+                  <span className="font-bold text-slate-900">
+                    {formatCurrencyINR(loanBreakdown[st]?.amount || 0, i18n.language)}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>

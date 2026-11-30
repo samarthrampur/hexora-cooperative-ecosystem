@@ -66,6 +66,7 @@ export const MemberERPView: React.FC = () => {
         principalAmount: loanAmount,
         tenureMonths: loanTenure,
       });
+      window.dispatchEvent(new CustomEvent('hexora:refresh-notifications'));
       setShowLoanModal(false);
       setLoanPurpose('');
       setLoanAmount(25000);

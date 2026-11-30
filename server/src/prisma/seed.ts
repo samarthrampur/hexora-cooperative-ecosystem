@@ -464,69 +464,93 @@ Ensure all vouchers have signed receipts, bank reconciliation statements match m
     update: {},
   });
 
-  // Departments
-  const deptFinance = await prisma.department.create({
-    data: { cooperativeId: coop.id, name: 'Finance & Member Credit', description: 'Handles member share registers, micro-loans, and quarterly audits.' },
-  });
-  const deptAgri = await prisma.department.create({
-    data: { cooperativeId: coop.id, name: 'Precision Agritech & IoT', description: 'Operates drone surveys, IoT weather stations, and irrigation systems.' },
-  });
-  const deptLogistics = await prisma.department.create({
-    data: { cooperativeId: coop.id, name: 'Cold Storage & Logistics', description: 'Oversees the 500 MT cold storage facility and reefer transport fleet.' },
-  });
+  // Departments & ERP Members (Idempotent guard)
+  let memberAdmin = await prisma.member.findUnique({ where: { membershipId: 'MEM-001' } });
+  let memberArjunRecord = await prisma.member.findUnique({ where: { membershipId: 'MEM-002' } });
 
-  // Members
-  const memberAdmin = await prisma.member.create({
-    data: {
-      cooperativeId: coop.id,
-      userId: coopAdmin.id,
-      membershipId: 'MEM-001',
-      designation: 'Managing Director & Secretary',
-      departmentId: deptFinance.id,
-      status: 'ACTIVE',
-    },
-  });
-
-  const memberArjunRecord = await prisma.member.create({
-    data: {
-      cooperativeId: coop.id,
-      userId: memberArjun.id,
-      membershipId: 'MEM-002',
-      designation: 'Lead Field Agronomist & Sensor Technician',
-      departmentId: deptAgri.id,
-      status: 'ACTIVE',
-    },
-  });
-
-  // Seed 4 additional cooperative members for vibrant realism
-  const names = ['Kailash Jadhav', 'Sunita Gaikwad', 'Ramesh Sonawane', 'Pooja Borse'];
-  for (let i = 0; i < names.length; i++) {
-    const memUser = await prisma.user.create({
-      data: {
-        fullName: names[i],
-        email: `member.${i + 3}@greenvalley.org`,
-        passwordHash: userPass,
-        intendedRole: 'COOPERATIVE_MEMBER',
-        activeWorkspace: 'ERP',
-        hasSelectedPurpose: true,
-      },
+  if (!memberAdmin || !memberArjunRecord) {
+    const deptFinance = await prisma.department.create({
+      data: { cooperativeId: coop.id, name: 'Finance & Member Credit', description: 'Handles member share registers, micro-loans, and quarterly audits.' },
     });
-    await prisma.userRole.create({ data: { userId: memUser.id, roleId: roleMap['COOPERATIVE_MEMBER'] } });
-    await prisma.workspaceAccess.create({ data: { userId: memUser.id, workspace: 'ERP' } });
-    await prisma.member.create({
-      data: {
+    const deptAgri = await prisma.department.create({
+      data: { cooperativeId: coop.id, name: 'Precision Agritech & IoT', description: 'Operates drone surveys, IoT weather stations, and irrigation systems.' },
+    });
+    const deptLogistics = await prisma.department.create({
+      data: { cooperativeId: coop.id, name: 'Cold Storage & Logistics', description: 'Oversees the 500 MT cold storage facility and reefer transport fleet.' },
+    });
+
+    memberAdmin = await prisma.member.upsert({
+      where: { membershipId: 'MEM-001' },
+      create: {
         cooperativeId: coop.id,
-        userId: memUser.id,
-        membershipId: `MEM-${String(i + 3).padStart(3, '0')}`,
-        designation: i % 2 === 0 ? 'Produce Grader & Sorter' : 'Sensor Maintenance Operator',
-        departmentId: i % 2 === 0 ? deptLogistics.id : deptAgri.id,
+        userId: coopAdmin.id,
+        membershipId: 'MEM-001',
+        designation: 'Managing Director & Secretary',
+        departmentId: deptFinance.id,
         status: 'ACTIVE',
       },
+      update: {},
     });
+
+    memberArjunRecord = await prisma.member.upsert({
+      where: { membershipId: 'MEM-002' },
+      create: {
+        cooperativeId: coop.id,
+        userId: memberArjun.id,
+        membershipId: 'MEM-002',
+        designation: 'Lead Field Agronomist & Sensor Technician',
+        departmentId: deptAgri.id,
+        status: 'ACTIVE',
+        shareCapital: 25000,
+        savingsBalance: 42500,
+      },
+      update: {},
+    });
+
+    const names = ['Kailash Jadhav', 'Sunita Gaikwad', 'Ramesh Sonawane', 'Pooja Borse'];
+    for (let i = 0; i < names.length; i++) {
+      const memEmail = `member.${i + 3}@greenvalley.org`;
+      const memUser = await prisma.user.upsert({
+        where: { email: memEmail },
+        create: {
+          fullName: names[i],
+          email: memEmail,
+          passwordHash: userPass,
+          intendedRole: 'COOPERATIVE_MEMBER',
+          activeWorkspace: 'ERP',
+          hasSelectedPurpose: true,
+        },
+        update: {},
+      });
+      await prisma.userRole.upsert({
+        where: { userId_roleId: { userId: memUser.id, roleId: roleMap['COOPERATIVE_MEMBER'] } },
+        create: { userId: memUser.id, roleId: roleMap['COOPERATIVE_MEMBER'] },
+        update: {},
+      });
+      await prisma.workspaceAccess.upsert({
+        where: { userId_workspace: { userId: memUser.id, workspace: 'ERP' } },
+        create: { userId: memUser.id, workspace: 'ERP' },
+        update: {},
+      });
+      await prisma.member.upsert({
+        where: { membershipId: `MEM-${String(i + 3).padStart(3, '0')}` },
+        create: {
+          cooperativeId: coop.id,
+          userId: memUser.id,
+          membershipId: `MEM-${String(i + 3).padStart(3, '0')}`,
+          designation: i % 2 === 0 ? 'Produce Grader & Sorter' : 'Sensor Maintenance Operator',
+          departmentId: i % 2 === 0 ? deptLogistics.id : deptAgri.id,
+          status: 'ACTIVE',
+        },
+        update: {},
+      });
+    }
   }
 
-  // Tasks
-  await prisma.task.createMany({
+  // Tasks (idempotent)
+  const existingTaskCount = await prisma.task.count({ where: { cooperativeId: coop.id } });
+  if (existingTaskCount === 0) {
+    await prisma.task.createMany({
     data: [
       {
         cooperativeId: coop.id,
@@ -561,90 +585,114 @@ Ensure all vouchers have signed receipts, bank reconciliation statements match m
       },
     ],
   });
+  }
 
-  // Attendance Records for Today
+  // Attendance Records for Today (idempotent)
   const todayStr = new Date().toISOString().split('T')[0];
-  await prisma.attendanceRecord.createMany({
-    data: [
-      {
+  await prisma.attendanceRecord.upsert({
+    where: {
+      cooperativeId_memberId_date: {
         cooperativeId: coop.id,
         memberId: memberAdmin.id,
         date: todayStr,
-        status: 'PRESENT',
-        checkInTime: new Date(new Date().setHours(8, 30, 0, 0)),
-        verificationMethod: 'MANUAL',
-        notes: 'Executive check-in',
       },
-      {
+    },
+    create: {
+      cooperativeId: coop.id,
+      memberId: memberAdmin.id,
+      date: todayStr,
+      status: 'PRESENT',
+      checkInTime: new Date(new Date().setHours(8, 30, 0, 0)),
+      verificationMethod: 'MANUAL',
+      notes: 'Executive check-in',
+    },
+    update: {},
+  });
+  await prisma.attendanceRecord.upsert({
+    where: {
+      cooperativeId_memberId_date: {
         cooperativeId: coop.id,
         memberId: memberArjunRecord.id,
         date: todayStr,
-        status: 'PRESENT',
-        checkInTime: new Date(new Date().setHours(8, 45, 0, 0)),
-        verificationMethod: 'BIOMETRIC_DEVICE',
-        notes: 'Biometric fingerprint verified at Gate 1',
       },
-    ],
-  });
-
-  // Meetings
-  const meeting1 = await prisma.meeting.create({
-    data: {
-      cooperativeId: coop.id,
-      title: 'Quarterly Executive Board Review & Technology Modernization',
-      description: 'Review Q3 financial performance, IoT sensor rollout in Sector 4, and allocate budget for solar backup.',
-      agenda: '1. Review Q3 Profit & Loss\n2. IoT Telemetry status\n3. Approval of new cold-storage compressor\n4. Capacity building directives',
-      meetingDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
-      locationOrLink: 'Conference Hall A & Google Meet Hybrid',
-      status: 'SCHEDULED',
     },
+    create: {
+      cooperativeId: coop.id,
+      memberId: memberArjunRecord.id,
+      date: todayStr,
+      status: 'PRESENT',
+      checkInTime: new Date(new Date().setHours(8, 45, 0, 0)),
+      verificationMethod: 'BIOMETRIC_DEVICE',
+      notes: 'Biometric fingerprint verified at Gate 1',
+    },
+    update: {},
   });
 
-  // Financial Records
-  await prisma.financialRecord.createMany({
-    data: [
-      {
+  // Meetings (idempotent)
+  const existingMeeting = await prisma.meeting.findFirst({ where: { cooperativeId: coop.id } });
+  if (!existingMeeting) {
+    await prisma.meeting.create({
+      data: {
         cooperativeId: coop.id,
-        type: 'INCOME',
-        category: 'SALES',
-        amount: 850000,
-        description: 'Bulk wholesale consignment sale of residue-free grapes to European retail chain',
-        referenceNumber: 'INV-2026-089',
-        recordedByUserId: coopAdmin.id,
+        title: 'Quarterly Executive Board Review & Technology Modernization',
+        description: 'Review Q3 financial performance, IoT sensor rollout in Sector 4, and allocate budget for solar backup.',
+        agenda: '1. Review Q3 Profit & Loss\n2. IoT Telemetry status\n3. Approval of new cold-storage compressor\n4. Capacity building directives',
+        meetingDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
+        locationOrLink: 'Conference Hall A & Google Meet Hybrid',
+        status: 'SCHEDULED',
       },
-      {
-        cooperativeId: coop.id,
-        type: 'INCOME',
-        category: 'MEMBERSHIP_FEE',
-        amount: 120000,
-        description: 'Annual membership subscriptions and new member share capital deposits',
-        referenceNumber: 'RCP-2026-014',
-        recordedByUserId: coopAdmin.id,
-      },
-      {
-        cooperativeId: coop.id,
-        type: 'EXPENSE',
-        category: 'EQUIPMENT',
-        amount: 145000,
-        description: 'Procurement of 12 wireless soil IoT telemetry nodes and LoRa gateway',
-        referenceNumber: 'PO-AGRI-441',
-        recordedByUserId: coopAdmin.id,
-      },
-      {
-        cooperativeId: coop.id,
-        type: 'EXPENSE',
-        category: 'OPERATIONS',
-        amount: 68000,
-        description: 'Electricity utility and solar inverter routine maintenance for cold warehouse',
-        referenceNumber: 'UTIL-0922',
-        recordedByUserId: coopAdmin.id,
-      },
-    ],
-  });
+    });
+  }
 
-  // Hardware Device
-  await prisma.hardwareDevice.create({
-    data: {
+  // Financial Records (idempotent)
+  const existingFinancialCount = await prisma.financialRecord.count({ where: { cooperativeId: coop.id } });
+  if (existingFinancialCount === 0) {
+    await prisma.financialRecord.createMany({
+      data: [
+        {
+          cooperativeId: coop.id,
+          type: 'INCOME',
+          category: 'SALES',
+          amount: 850000,
+          description: 'Bulk wholesale consignment sale of residue-free grapes to European retail chain',
+          referenceNumber: 'INV-2026-089',
+          recordedByUserId: coopAdmin.id,
+        },
+        {
+          cooperativeId: coop.id,
+          type: 'INCOME',
+          category: 'MEMBERSHIP_FEE',
+          amount: 120000,
+          description: 'Annual membership subscriptions and new member share capital deposits',
+          referenceNumber: 'RCP-2026-014',
+          recordedByUserId: coopAdmin.id,
+        },
+        {
+          cooperativeId: coop.id,
+          type: 'EXPENSE',
+          category: 'EQUIPMENT',
+          amount: 145000,
+          description: 'Procurement of 12 wireless soil IoT telemetry nodes and LoRa gateway',
+          referenceNumber: 'PO-AGRI-441',
+          recordedByUserId: coopAdmin.id,
+        },
+        {
+          cooperativeId: coop.id,
+          type: 'EXPENSE',
+          category: 'OPERATIONS',
+          amount: 68000,
+          description: 'Electricity utility and solar inverter routine maintenance for cold warehouse',
+          referenceNumber: 'UTIL-0922',
+          recordedByUserId: coopAdmin.id,
+        },
+      ],
+    });
+  }
+
+  // Hardware Device (idempotent)
+  await prisma.hardwareDevice.upsert({
+    where: { deviceIdentifier: 'HEX-BIO-NASHIK-01' },
+    create: {
       deviceIdentifier: 'HEX-BIO-NASHIK-01',
       name: 'Main Gate Biometric Terminal (Biotrack IoT Pro)',
       type: 'BIOMETRIC_FINGERPRINT',
@@ -653,29 +701,33 @@ Ensure all vouchers have signed receipts, bank reconciliation statements match m
       status: 'ONLINE',
       lastSyncAt: new Date(),
     },
+    update: {},
   });
 
-  // Documents
-  await prisma.document.createMany({
-    data: [
-      {
-        cooperativeId: coop.id,
-        title: 'Statutory_Bylaws_Approved_2025.pdf',
-        category: 'LEGAL',
-        fileUrl: '/uploads/sample_bylaws.pdf',
-        fileSize: 2450000,
-        uploadedByUserId: coopAdmin.id,
-      },
-      {
-        cooperativeId: coop.id,
-        title: 'Q2_Internal_Audit_Report.pdf',
-        category: 'FINANCIAL',
-        fileUrl: '/uploads/audit_q2.pdf',
-        fileSize: 1850000,
-        uploadedByUserId: coopAdmin.id,
-      },
-    ],
-  });
+  // Documents (idempotent)
+  const existingDocCount = await prisma.document.count({ where: { cooperativeId: coop.id } });
+  if (existingDocCount === 0) {
+    await prisma.document.createMany({
+      data: [
+        {
+          cooperativeId: coop.id,
+          title: 'Statutory_Bylaws_Approved_2025.pdf',
+          category: 'LEGAL',
+          fileUrl: '/uploads/sample_bylaws.pdf',
+          fileSize: 2450000,
+          uploadedByUserId: coopAdmin.id,
+        },
+        {
+          cooperativeId: coop.id,
+          title: 'Q2_Internal_Audit_Report.pdf',
+          category: 'FINANCIAL',
+          fileUrl: '/uploads/audit_q2.pdf',
+          fileSize: 1850000,
+          uploadedByUserId: coopAdmin.id,
+        },
+      ],
+    });
+  }
 
   console.log('✅ Cooperative ERP data & Hardware device seeded.');
 
@@ -750,115 +802,192 @@ Ensure all vouchers have signed receipts, bank reconciliation statements match m
     update: {},
   });
 
-  // Job Postings
-  const job1 = await prisma.jobPosting.create({
-    data: {
-      employerId: employerRecord.id,
-      title: 'Precision Agritech Field Specialist & IoT Sensor Lead',
-      description: 'We are seeking an energetic Agritech Field Specialist to lead smart sensor deployment, LoRaWAN telemetry calibration, and farm yield analytics across cooperative clusters.',
-      requirements: 'Experience with soil moisture probes, LoRa gateways, and practical agricultural field experience. HEXORA LMS certification is strongly preferred.',
-      employmentType: 'FULL_TIME',
-      experienceYears: 1,
-      location: 'Nashik & Pune Region',
-      salaryRange: '₹4,80,000 - ₹6,50,000 per annum',
-      applicationDeadline: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-      status: 'ACTIVE',
-      jobSkills: {
-        create: [
-          { skillId: skillMap['Agritech IoT Operations'], isMandatory: true },
-          { skillId: skillMap['Data-Driven Yield Optimization'], isMandatory: true },
-          { skillId: skillMap['Organic Supply Chain Management'], isMandatory: false },
-        ],
-      },
-    },
+  // Job Postings (idempotent)
+  let job1 = await prisma.jobPosting.findFirst({
+    where: { employerId: employerRecord.id, title: 'Precision Agritech Field Specialist & IoT Sensor Lead' },
   });
-
-  const job2 = await prisma.jobPosting.create({
-    data: {
-      employerId: employerRecord.id,
-      title: 'Cooperative Accounts & Statutory Compliance Officer',
-      description: 'Responsible for maintaining statutory ledgers, managing member share accounts, and preparing societies for annual registrar audits.',
-      requirements: 'In-depth understanding of Cooperative Societies Act, double-entry bookkeeping, and audited balance sheet finalization.',
-      employmentType: 'FULL_TIME',
-      experienceYears: 2,
-      location: 'Pune (Hybrid)',
-      salaryRange: '₹5,20,000 - ₹7,00,000 per annum',
-      applicationDeadline: new Date(Date.now() + 45 * 24 * 60 * 60 * 1000),
-      status: 'ACTIVE',
-      jobSkills: {
-        create: [
-          { skillId: skillMap['Cooperative Accounting & Audit'], isMandatory: true },
-          { skillId: skillMap['Cooperative Bylaws & Statutory Governance'], isMandatory: true },
-        ],
+  if (!job1) {
+    job1 = await prisma.jobPosting.create({
+      data: {
+        employerId: employerRecord.id,
+        title: 'Precision Agritech Field Specialist & IoT Sensor Lead',
+        description: 'We are seeking an energetic Agritech Field Specialist to lead smart sensor deployment, LoRaWAN telemetry calibration, and farm yield analytics across cooperative clusters.',
+        requirements: 'Experience with soil moisture probes, LoRa gateways, and practical agricultural field experience. HEXORA LMS certification is strongly preferred.',
+        employmentType: 'FULL_TIME',
+        experienceYears: 1,
+        location: 'Nashik & Pune Region',
+        salaryRange: '₹4,80,000 - ₹6,50,000 per annum',
+        applicationDeadline: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        status: 'ACTIVE',
+        jobSkills: {
+          create: [
+            { skillId: skillMap['Agritech IoT Operations'], isMandatory: true },
+            { skillId: skillMap['Data-Driven Yield Optimization'], isMandatory: true },
+            { skillId: skillMap['Organic Supply Chain Management'], isMandatory: false },
+          ],
+        },
       },
-    },
-  });
+    });
+  }
 
-  const job3 = await prisma.jobPosting.create({
-    data: {
-      employerId: employerRecord.id,
-      title: 'Cold Storage Warehouse & Logistics Supervisor',
-      description: 'Supervise pre-cooling, temperature monitoring for export fruits, FIFO warehousing, and trace-to-market manifests.',
-      requirements: 'Hands-on knowledge of cold storage operations, ethylene scrubbers, and transport reefer monitoring.',
-      employmentType: 'CONTRACT',
-      experienceYears: 3,
-      location: 'Nashik Agro Hub',
-      salaryRange: '₹4,00,000 - ₹5,50,000 per annum',
-      applicationDeadline: new Date(Date.now() + 20 * 24 * 60 * 60 * 1000),
-      status: 'ACTIVE',
-      jobSkills: {
-        create: [
-          { skillId: skillMap['Cold Storage Warehouse Management'], isMandatory: true },
-          { skillId: skillMap['Organic Supply Chain Management'], isMandatory: true },
-        ],
+  let job2 = await prisma.jobPosting.findFirst({
+    where: { employerId: employerRecord.id, title: 'Cooperative Accounts & Statutory Compliance Officer' },
+  });
+  if (!job2) {
+    job2 = await prisma.jobPosting.create({
+      data: {
+        employerId: employerRecord.id,
+        title: 'Cooperative Accounts & Statutory Compliance Officer',
+        description: 'Responsible for maintaining statutory ledgers, managing member share accounts, and preparing societies for annual registrar audits.',
+        requirements: 'In-depth understanding of Cooperative Societies Act, double-entry bookkeeping, and audited balance sheet finalization.',
+        employmentType: 'FULL_TIME',
+        experienceYears: 2,
+        location: 'Pune (Hybrid)',
+        salaryRange: '₹5,20,000 - ₹7,00,000 per annum',
+        applicationDeadline: new Date(Date.now() + 45 * 24 * 60 * 60 * 1000),
+        status: 'ACTIVE',
+        jobSkills: {
+          create: [
+            { skillId: skillMap['Cooperative Accounting & Audit'], isMandatory: true },
+            { skillId: skillMap['Cooperative Bylaws & Statutory Governance'], isMandatory: true },
+          ],
+        },
       },
-    },
-  });
+    });
+  }
 
-  // Seed one initial Job Application
-  await prisma.jobApplication.create({
-    data: {
+  let job3 = await prisma.jobPosting.findFirst({
+    where: { employerId: employerRecord.id, title: 'Cold Storage Warehouse & Logistics Supervisor' },
+  });
+  if (!job3) {
+    job3 = await prisma.jobPosting.create({
+      data: {
+        employerId: employerRecord.id,
+        title: 'Cold Storage Warehouse & Logistics Supervisor',
+        description: 'Supervise pre-cooling, temperature monitoring for export fruits, FIFO warehousing, and trace-to-market manifests.',
+        requirements: 'Hands-on knowledge of cold storage operations, ethylene scrubbers, and transport reefer monitoring.',
+        employmentType: 'CONTRACT',
+        experienceYears: 3,
+        location: 'Nashik Agro Hub',
+        salaryRange: '₹4,00,000 - ₹5,50,000 per annum',
+        applicationDeadline: new Date(Date.now() + 20 * 24 * 60 * 60 * 1000),
+        status: 'ACTIVE',
+        jobSkills: {
+          create: [
+            { skillId: skillMap['Cold Storage Warehouse Management'], isMandatory: true },
+            { skillId: skillMap['Organic Supply Chain Management'], isMandatory: true },
+          ],
+        },
+      },
+    });
+  }
+
+  // Seed Job Applications (idempotent)
+  await prisma.jobApplication.upsert({
+    where: { jobPostingId_candidateProfileId: { jobPostingId: job1.id, candidateProfileId: rohitProfile.id } },
+    create: {
       jobPostingId: job1.id,
       candidateProfileId: rohitProfile.id,
-      coverLetter: 'I have successfully completed the Modern Agritech & IoT Sensors course on HEXORA LMS, verifying my credentials in telemetry calibration and sensor placement. I am excited to apply my skills at AgriApex.',
+      coverLetter: 'I have successfully completed the Modern Agritech & IoT Sensors course on HEXORA LMS, verifying my credentials in telemetry calibration and sensor placement.',
       status: 'SHORTLISTED',
       employerNotes: 'Excellent candidate with verified LMS certifications and field knowledge.',
     },
+    update: {},
   });
 
-  // Seed sample Certificate for Rohit
-  await prisma.certificate.create({
-    data: {
+  await prisma.jobApplication.upsert({
+    where: { jobPostingId_candidateProfileId: { jobPostingId: job3.id, candidateProfileId: rohitProfile.id } },
+    create: {
+      jobPostingId: job3.id,
+      candidateProfileId: rohitProfile.id,
+      coverLetter: 'Interested in applying my agritech operations background to cold-chain warehouse supervision.',
+      status: 'APPLIED',
+    },
+    update: {},
+  });
+
+  // Seed sample Certificates (idempotent)
+  await prisma.certificate.upsert({
+    where: { userId_courseId: { userId: candidateRohit.id, courseId: course2.id } },
+    create: {
       certificateNumber: 'HEX-CERT-2026-AGRI99',
       userId: candidateRohit.id,
       courseId: course2.id,
       grade: 'DISTINCTION',
       skillsCredited: JSON.stringify(['Agritech IoT Operations', 'Data-Driven Yield Optimization']),
     },
+    update: {},
   });
 
-  // Seed course enrollment for Rohit (Completed) and Arjun (Ongoing)
-  await prisma.courseEnrollment.createMany({
-    data: [
-      {
-        userId: candidateRohit.id,
-        courseId: course2.id,
-        progressPercent: 100,
-        isCompleted: true,
-        completedAt: new Date(),
-      },
-      {
-        userId: memberArjun.id,
+  await prisma.certificate.upsert({
+    where: { userId_courseId: { userId: superAdmin.id, courseId: course2.id } },
+    create: {
+      certificateNumber: 'HEX-CERT-2026-LEAD01',
+      userId: superAdmin.id,
+      courseId: course2.id,
+      grade: 'DISTINCTION',
+      skillsCredited: JSON.stringify(['Agritech IoT Operations']),
+    },
+    update: {},
+  });
+
+  // Seed course enrollments (idempotent)
+  await prisma.courseEnrollment.upsert({
+    where: { userId_courseId: { userId: candidateRohit.id, courseId: course2.id } },
+    create: {
+      userId: candidateRohit.id,
+      courseId: course2.id,
+      progressPercent: 100,
+      isCompleted: true,
+      completedAt: new Date(),
+    },
+    update: {},
+  });
+
+  await prisma.courseEnrollment.upsert({
+    where: { userId_courseId: { userId: memberArjun.id, courseId: course1.id } },
+    create: {
+      userId: memberArjun.id,
+      courseId: course1.id,
+      progressPercent: 45,
+      isCompleted: false,
+    },
+    update: {},
+  });
+
+  await prisma.courseEnrollment.upsert({
+    where: { userId_courseId: { userId: superAdmin.id, courseId: course1.id } },
+    create: {
+      userId: superAdmin.id,
+      courseId: course1.id,
+      progressPercent: 50,
+      isCompleted: false,
+    },
+    update: {},
+  });
+
+  await prisma.courseEnrollment.upsert({
+    where: { userId_courseId: { userId: superAdmin.id, courseId: course2.id } },
+    create: {
+      userId: superAdmin.id,
+      courseId: course2.id,
+      progressPercent: 100,
+      isCompleted: true,
+      completedAt: new Date(),
+    },
+    update: {},
+  });
+
+  // Cooperative Training Directive (idempotent)
+  await prisma.cooperativeTrainingAssignment.upsert({
+    where: {
+      cooperativeId_memberId_courseId: {
+        cooperativeId: coop.id,
+        memberId: memberArjunRecord.id,
         courseId: course1.id,
-        progressPercent: 45,
-        isCompleted: false,
       },
-    ],
-  });
-
-  // Cooperative Training Directive: Coop Admin assigns course to Arjun!
-  await prisma.cooperativeTrainingAssignment.create({
-    data: {
+    },
+    create: {
       cooperativeId: coop.id,
       memberId: memberArjunRecord.id,
       courseId: course1.id,
@@ -866,7 +995,142 @@ Ensure all vouchers have signed receipts, bank reconciliation statements match m
       dueDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
       completionStatus: 'IN_PROGRESS',
     },
+    update: {},
   });
+
+  // Phase 7 & 8 SIH26087 Demo Readiness: Loans, Member Ledger, Pending Member & Notifications
+  const existingLoansCount = await prisma.cooperativeLoan.count({ where: { cooperativeId: coop.id } });
+  if (existingLoansCount === 0) {
+    await prisma.cooperativeLoan.createMany({
+      data: [
+        {
+          cooperativeId: coop.id,
+          memberId: memberArjunRecord.id,
+          purpose: 'Drip Irrigation & LoRa Soil Sensor Kit',
+          principalAmount: 50000,
+          interestRate: 8.5,
+          tenureMonths: 12,
+          monthlyEmi: 4361,
+          outstandingBalance: 37500,
+          nextEmiDate: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000),
+          status: 'APPROVED',
+          reviewedByUserId: coopAdmin.id,
+          reviewedAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
+        },
+        {
+          cooperativeId: coop.id,
+          memberId: memberArjunRecord.id,
+          purpose: 'Solar Cold-Crate Pre-Cooling Unit',
+          principalAmount: 35000,
+          interestRate: 8.5,
+          tenureMonths: 12,
+          monthlyEmi: 3053,
+          outstandingBalance: 35000,
+          status: 'PENDING',
+        },
+      ],
+    });
+  }
+
+  const existingLedgerCount = await prisma.memberLedgerEntry.count({ where: { memberId: memberArjunRecord.id } });
+  if (existingLedgerCount === 0) {
+    await prisma.memberLedgerEntry.createMany({
+      data: [
+        {
+          cooperativeId: coop.id,
+          memberId: memberArjunRecord.id,
+          type: 'SHARE_DEPOSIT',
+          amount: 25000,
+          balanceAfter: 25000,
+          description: 'Cooperative A-Class Share Capital Allotment',
+          referenceNumber: 'SHR-MEM002',
+        },
+        {
+          cooperativeId: coop.id,
+          memberId: memberArjunRecord.id,
+          type: 'SAVINGS_DEPOSIT',
+          amount: 42500,
+          balanceAfter: 42500,
+          description: 'Thrift & Cooperative Harvest Savings Deposit',
+          referenceNumber: 'SAV-MEM002',
+        },
+      ],
+    });
+  }
+
+  // Ensure 1 pending member exists for Coop Admin approval demonstration
+  const pendingUser = await prisma.user.upsert({
+    where: { email: 'member.pending@greenvalley.org' },
+    create: {
+      fullName: 'Meera Kulkarni',
+      email: 'member.pending@greenvalley.org',
+      passwordHash: userPass,
+      phone: '+91 98765 77889',
+      intendedRole: 'COOPERATIVE_MEMBER',
+      activeWorkspace: 'ERP',
+      hasSelectedPurpose: true,
+    },
+    update: {},
+  });
+  await prisma.member.upsert({
+    where: { membershipId: 'MEM-PENDING-01' },
+    create: {
+      cooperativeId: coop.id,
+      userId: pendingUser.id,
+      membershipId: 'MEM-PENDING-01',
+      designation: 'Organic Horticulture Producer',
+      status: 'PENDING',
+      shareCapital: 5000,
+      savingsBalance: 0,
+    },
+    update: {},
+  });
+
+  // Seed initial unread notifications if user has none
+  const seedNotifications: { userId: string; title: string; message: string; type: string; link: string }[] = [
+    {
+      userId: memberArjun.id,
+      title: 'Loan EMI Schedule Updated',
+      message: 'Your active Drip Irrigation loan next EMI of ₹4,361 is scheduled in 10 days.',
+      type: 'INFO',
+      link: '/erp/dashboard',
+    },
+    {
+      userId: memberArjun.id,
+      title: 'Assigned Capacity Training',
+      message: 'Cooperative Admin assigned Financial Management & Accounting for Cooperatives.',
+      type: 'SUCCESS',
+      link: '/lms/courses',
+    },
+    {
+      userId: coopAdmin.id,
+      title: 'Pending Cooperative Approvals',
+      message: 'You have pending loan and membership verification requests awaiting review.',
+      type: 'WARNING',
+      link: '/erp/dashboard',
+    },
+    {
+      userId: candidateRohit.id,
+      title: 'Application Shortlisted!',
+      message: 'AgriApex Solutions shortlisted your application for Precision Agritech Field Specialist.',
+      type: 'SUCCESS',
+      link: '/employment/my-applications',
+    },
+    {
+      userId: employerKavita.id,
+      title: 'New LMS-Verified Applicant',
+      message: 'Rohit Verma applied with verified Agritech IoT Operations credentials.',
+      type: 'INFO',
+      link: '/employment/employer',
+    },
+  ];
+
+  for (const n of seedNotifications) {
+    const count = await prisma.notification.count({ where: { userId: n.userId } });
+    if (count === 0) {
+      await prisma.notification.create({ data: n });
+    }
+  }
 
   console.log('✅ Employment jobs, profiles, applications, and cross-module linkages seeded successfully!');
   console.log('🎉 Database seeding complete!');

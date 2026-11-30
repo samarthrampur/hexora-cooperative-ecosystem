@@ -82,6 +82,7 @@ export const EmployerPortal: React.FC = () => {
         status,
         employerNotes: `Candidate moved to ${status} stage by recruiter review.`,
       });
+      window.dispatchEvent(new CustomEvent('hexora:refresh-notifications'));
       await fetchEmployerData();
     } catch (err: any) {
       alert(err.message || 'Failed to update status.');

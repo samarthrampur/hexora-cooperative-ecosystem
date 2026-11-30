@@ -2,15 +2,16 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
+import { useAIAdvisor } from '../../context/AIAdvisorContext';
 import { WorkspaceType } from '../../types';
 import { getDefaultRouteForWorkspace } from '../../utils/roleRouting';
 import { LanguageSelector } from './LanguageSelector';
+import { NotificationPopover } from './NotificationPopover';
 import {
   GraduationCap,
   Building2,
   Briefcase,
   ChevronDown,
-  Bell,
   LogOut,
   User,
   Sparkles,
@@ -18,6 +19,7 @@ import {
   CheckCircle,
   Menu,
   X,
+  Bot,
 } from 'lucide-react';
 
 interface HeaderProps {
@@ -30,11 +32,11 @@ export const Header: React.FC<HeaderProps> = ({
   onToggleMobileMenu,
 }) => {
   const { user, activeWorkspace, selectWorkspace, logout } = useAuth();
+  const { openAdvisor } = useAIAdvisor();
   const navigate = useNavigate();
   const { t } = useTranslation('common');
   const [showWorkspaceMenu, setShowWorkspaceMenu] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
-  const [showNotifications, setShowNotifications] = useState(false);
 
   const workspaces: {
     type: WorkspaceType;
@@ -224,45 +226,20 @@ export const Header: React.FC<HeaderProps> = ({
               )}
             </div>
 
-            {/* Notifications Dropdown */}
-            <div className="relative shrink-0">
-              <button
-                type="button"
-                onClick={() => setShowNotifications(!showNotifications)}
-                aria-label={t('header.notifications')}
-                aria-expanded={showNotifications}
-                className="relative p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
-                title={t('header.notifications')}
-              >
-                <span className="relative inline-flex">
-                  <Bell className="w-5 h-5" />
-                  <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-teal-500 rounded-full ring-2 ring-white" />
-                </span>
-              </button>
+            {/* AI Advisor Drawer Trigger */}
+            <button
+              type="button"
+              onClick={() => openAdvisor(activeWorkspace)}
+              aria-label={t('header.aiAdvisor')}
+              title={t('header.aiAdvisor')}
+              className="inline-flex items-center gap-1 p-2 sm:px-2.5 sm:py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-xs font-bold transition-colors shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+            >
+              <Bot className="w-4 h-4 shrink-0" />
+              <span className="hidden md:inline">{t('header.aiAdvisor')}</span>
+            </button>
 
-              {showNotifications && (
-                <div className="absolute right-0 mt-2 w-72 sm:w-80 bg-white rounded-xl shadow-xl border border-slate-100 p-3 z-50 animate-in fade-in">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-100 mb-2">
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                      {t('header.notifications')}
-                    </span>
-                    <span className="text-[11px] font-semibold text-teal-600">
-                      {t('header.newCount')}
-                    </span>
-                  </div>
-                  <div className="space-y-2 text-xs">
-                    <div className="p-2 bg-teal-50/70 border border-teal-100 rounded-lg">
-                      <p className="font-semibold text-slate-800">{t('header.notifSkillTitle')}</p>
-                      <p className="text-slate-600">{t('header.notifSkillDesc')}</p>
-                    </div>
-                    <div className="p-2 bg-slate-50 border border-slate-100 rounded-lg">
-                      <p className="font-semibold text-slate-800">{t('header.notifMeetingTitle')}</p>
-                      <p className="text-slate-600">{t('header.notifMeetingDesc')}</p>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
+            {/* Live Interactive Notifications Popover */}
+            <NotificationPopover />
 
             {/* User Profile Menu */}
             <div className="relative shrink-0">

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
+import { useAIAdvisor } from '../../context/AIAdvisorContext';
 import { api } from '../../services/api';
 import { formatDateIN, formatNumberIN } from '../../utils/formatters';
 import {
@@ -19,6 +20,7 @@ import {
 
 export const LearnerDashboard: React.FC = () => {
   const { user } = useAuth();
+  const { openAdvisor } = useAIAdvisor();
   const { t, i18n } = useTranslation(['dashboard', 'common']);
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -91,13 +93,14 @@ export const LearnerDashboard: React.FC = () => {
               <BookOpen className="w-4 h-4 mr-1.5 shrink-0" />
               {t('dashboard:lms.exploreCatalogue')}
             </Link>
-            <Link
-              to="/lms/ai-assistant"
+            <button
+              type="button"
+              onClick={() => openAdvisor('LMS')}
               className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white text-xs font-bold rounded-lg transition-colors inline-flex items-center border border-white/20"
             >
               <Bot className="w-4 h-4 mr-1.5 text-teal-400 shrink-0" />
               {t('dashboard:lms.askTutor')}
-            </Link>
+            </button>
           </div>
         </div>
         <div className="absolute -right-10 -bottom-10 w-72 h-72 bg-teal-500/20 rounded-full blur-3xl pointer-events-none"></div>

@@ -891,7 +891,7 @@ export const getAdminERPOverview = async (req: AuthenticatedRequest, res: Respon
           },
         },
         orderBy: { appliedAt: 'desc' },
-        take: 10,
+        take: 100,
       }),
       prisma.task.count({
         where: { cooperativeId: coopId, status: { in: ['PENDING', 'IN_PROGRESS'] } },
@@ -921,6 +921,27 @@ export const getAdminERPOverview = async (req: AuthenticatedRequest, res: Respon
     const activeLoanPortfolio = allLoans
       .filter((l: any) => l.status === 'APPROVED')
       .reduce((sum: number, l: any) => sum + (l.outstandingBalance || 0), 0);
+
+    const loanBreakdown = {
+      PENDING: {
+        count: allLoans.filter((l: any) => l.status === 'PENDING').length,
+        amount: allLoans
+          .filter((l: any) => l.status === 'PENDING')
+          .reduce((s: number, l: any) => s + (l.principalAmount || 0), 0),
+      },
+      APPROVED: {
+        count: allLoans.filter((l: any) => l.status === 'APPROVED').length,
+        amount: allLoans
+          .filter((l: any) => l.status === 'APPROVED')
+          .reduce((s: number, l: any) => s + (l.principalAmount || 0), 0),
+      },
+      REJECTED: {
+        count: allLoans.filter((l: any) => l.status === 'REJECTED').length,
+        amount: allLoans
+          .filter((l: any) => l.status === 'REJECTED')
+          .reduce((s: number, l: any) => s + (l.principalAmount || 0), 0),
+      },
+    };
 
     let totalIncome = 0;
     let totalExpense = 0;
@@ -954,6 +975,7 @@ export const getAdminERPOverview = async (req: AuthenticatedRequest, res: Respon
       },
       pendingLoans,
       recentLoans: allLoans,
+      loanBreakdown,
       pendingMembers,
       recentFinancials,
       recentMeetings,
@@ -1071,8 +1093,25 @@ export const reviewMemberStatus = async (req: AuthenticatedRequest, res: Respons
     const updated = await prisma.member.update({
       where: { id: memberId },
       data: { status },
-      include: { user: { select: { fullName: true, email: true } } },
+      include: { user: { select: { id: true, fullName: true, email: true } } },
     });
+
+    try {
+      await prisma.notification.create({
+        data: {
+          userId: updated.user.id,
+          title: `Membership Status: ${status}`,
+          message:
+            status === 'ACTIVE'
+              ? 'Your cooperative membership has been approved and is now active.'
+              : 'Your cooperative membership status has been updated to SUSPENDED.',
+          type: status === 'ACTIVE' ? 'SUCCESS' : 'WARNING',
+          link: '/erp/dashboard',
+        },
+      });
+    } catch (notifErr) {
+      console.warn('Non-blocking member status notification failed:', notifErr);
+    }
 
     res.json(updated);
   } catch (error: any) {

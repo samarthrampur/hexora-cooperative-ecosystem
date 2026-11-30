@@ -11,6 +11,7 @@ import erpRoutes from './routes/erp.routes';
 import employmentRoutes from './routes/employment.routes';
 import aiRoutes from './routes/ai.routes';
 import hardwareRoutes from './routes/hardware.routes';
+import notificationRoutes from './routes/notification.routes';
 
 dotenv.config();
 
@@ -78,6 +79,7 @@ app.use('/api/erp', erpRoutes);
 app.use('/api/employment', employmentRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/hardware', hardwareRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 // System Health Check
 app.get('/api/health', (_req, res) => {
