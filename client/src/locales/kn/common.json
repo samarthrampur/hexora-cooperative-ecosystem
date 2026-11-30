@@ -1,0 +1,95 @@
+{
+  "brand": {
+    "name": "HEXORA",
+    "subtitle": "ಸಹಕಾರಿ ಪರಿಸರ ವ್ಯವಸ್ಥೆ",
+    "tagline": "ಕೌಶಲ್ಯಗಳನ್ನು ಸಬಲೀಕರಿಸುವುದು. ಸಹಕಾರಿ ಸಂಘಗಳನ್ನು ಬಲಪಡಿಸುವುದು. ಅವಕಾಶಗಳನ್ನು ಜೋಡಿಸುವುದು."
+  },
+  "header": {
+    "switchWorkspace": "ಕಾರ್ಯಕ್ಷೇತ್ರ ಬದಲಿಸಿ",
+    "selectWorkspace": "ಮೀಸಲಾದ ಕಾರ್ಯಕ್ಷೇತ್ರವನ್ನು ಆಯ್ಕೆಮಾಡಿ",
+    "viewPurposeHub": "ಉದ್ದೇಶ ಆಯ್ಕೆ ಕಾರ್ಡ್‌ಗಳನ್ನು ನೋಡಿ →",
+    "workspacePurposeHub": "ಕಾರ್ಯಕ್ಷೇತ್ರ ಉದ್ದೇಶ ಕೇಂದ್ರ",
+    "profileSecurity": "ಪ್ರೊಫೈಲ್ ಮತ್ತು ಭದ್ರತೆ",
+    "signOut": "ಸೈನ್ ಔಟ್",
+    "notifications": "ಸೂಚನೆಗಳು",
+    "newCount": "2 ಹೊಸದು",
+    "notifSkillTitle": "ಪರಿಶೀಲಿಸಿದ ಕೌಶಲ್ಯಗಳನ್ನು ಸೇರಿಸಲಾಗಿದೆ!",
+    "notifSkillDesc": "ನಿಮ್ಮ ಅಗ್ರಿಟೆಕ್ IoT ಪ್ರಮಾಣಪತ್ರವು ನಿಮ್ಮ ಉದ್ಯೋಗ ಪ್ರೊಫೈಲ್‌ಗೆ 2 ಪರಿಶೀಲಿಸಿದ ಕೌಶಲ್ಯಗಳನ್ನು ಸೇರಿಸಿದೆ.",
+    "notifMeetingTitle": "Q3 ಆಡಿಟ್ ಸಭೆ ನಿಗದಿಯಾಗಿದೆ",
+    "notifMeetingDesc": "ಗ್ರೀನ್ ವ್ಯಾಲಿ ಸಹಕಾರಿ ಕಾರ್ಯಕಾರಿ ಸಭೆ ಈ ಶುಕ್ರವಾರ ನಿಗದಿಯಾಗಿದೆ.",
+    "openMenu": "ನ್ಯಾವಿಗೇಷನ್ ಮೆನು ತೆರೆಯಿರಿ",
+    "closeMenu": "ನ್ಯಾವಿಗೇಷನ್ ಮೆನು ಮುಚ್ಚಿ",
+    "language": "ಭಾಷೆ"
+  },
+  "workspaces": {
+    "LMS": {
+      "label": "ಕಲಿಕಾ ನಿರ್ವಹಣಾ ವ್ಯವಸ್ಥೆ (LMS)",
+      "sublabel": "ಸಾಮರ್ಥ್ಯ ನಿರ್ಮಾಣ ಮತ್ತು ಪ್ರಮಾಣಪತ್ರಗಳು",
+      "sidebarName": "ಕಲಿಕಾ ಕಾರ್ಯಕ್ಷೇತ್ರ",
+      "sidebarTag": "LMS ಪರಿಸರ"
+    },
+    "ERP": {
+      "label": "ಸಹಕಾರಿ ERP",
+      "sublabel": "ಕಾರ್ಯಾಚರಣೆ, ಸದಸ್ಯರು ಮತ್ತು ಆಡಳಿತ",
+      "sidebarName": "ಸಹಕಾರಿ ERP",
+      "sidebarTag": "ನಿರ್ವಹಣಾ ಪರಿಸರ"
+    },
+    "EMPLOYMENT": {
+      "label": "ಉದ್ಯೋಗ ಪರಿಸರ ವ್ಯವಸ್ಥೆ",
+      "sublabel": "ಕೌಶಲ್ಯಗಳು, ಉದ್ಯೋಗಗಳು ಮತ್ತು ಪ್ರತಿಭಾ ಜಾಲ",
+      "sidebarName": "ಉದ್ಯೋಗ ಪರಿಸರ",
+      "sidebarTag": "ವೃತ್ತಿ ಪರಿಸರ"
+    }
+  },
+  "sidebar": {
+    "activeWorkspace": "ಸಕ್ರಿಯ ಕಾರ್ಯಕ್ಷೇತ್ರ",
+    "footerTitle": "HEXORA ಸಹಕಾರಿ ಪೋರ್ಟಲ್",
+    "footerSubtitle": "SIH26087 ಹಾರ್ಡ್‌ವೇರ್ ವಿಸ್ತರಿಸಬಹುದಾದ",
+    "aiBadge": "AI",
+    "syncBadge": "SYNC",
+    "nav": {
+      "learnerDashboard": "ಕಲಿಯುವವರ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",
+      "courseCatalogue": "ಕೋರ್ಸ್ ಪಟ್ಟಿ",
+      "myCourses": "ನನ್ನ ನೋಂದಾಯಿತ ಕೋರ್ಸ್‌ಗಳು",
+      "assessments": "ಮೌಲ್ಯಮಾಪನ ಮತ್ತು ರಸಪ್ರಶ್ನೆಗಳು",
+      "certificates": "ಗಳಿಸಿದ ಪ್ರಮಾಣಪತ್ರಗಳು",
+      "aiLearningAssistant": "AI ಕಲಿಕಾ ಸಹಾಯಕ",
+      "trainerStudio": "ತರಬೇತುದಾರ ಸ್ಟುಡಿಯೋ",
+      "erpOverview": "ERP ಅವಲೋಕನ",
+      "memberDirectory": "ಸದಸ್ಯರ ಡೈರೆಕ್ಟರಿ",
+      "orgHierarchy": "ಸಂಸ್ಥೆಯ ರಚನೆ ಮತ್ತು ವಿಭಾಗಗಳು",
+      "taskManagement": "ಕಾರ್ಯ ನಿರ್ವಹಣೆ",
+      "attendance": "ಹಾಜರಾತಿ ಮತ್ತು ಬಯೋಮೆಟ್ರಿಕ್ಸ್",
+      "meetings": "ಸಭೆಗಳು ಮತ್ತು ನಡಾವಳಿಗಳು",
+      "financials": "ಹಣಕಾಸು ದಾಖಲೆಗಳು",
+      "documents": "ದಾಖಲೆ ಸಂಗ್ರಹಾಲಯ",
+      "hardware": "ಹಾರ್ಡ್‌ವೇರ್ IoT ಸಾಧನಗಳು",
+      "assignTraining": "LMS ತರಬೇತಿ ನಿಯೋಜಿಸಿ",
+      "careerDashboard": "ವೃತ್ತಿ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",
+      "discoverVacancies": "ಖಾಲಿ ಹುದ್ದೆಗಳನ್ನು ಹುಡುಕಿ",
+      "candidateProfile": "ಅಭ್ಯರ್ಥಿ ಪ್ರೊಫೈಲ್ ಮತ್ತು CV",
+      "myApplications": "ನನ್ನ ಅರ್ಜಿಗಳು",
+      "skillGap": "ಕೌಶಲ್ಯ ಅಂತರ ವಿಶ್ಲೇಷಕ",
+      "aiCareerAdvisor": "AI ವೃತ್ತಿ ಸಹಾಯಕ",
+      "employerPortal": "ಉದ್ಯೋಗದಾತ ಪೋರ್ಟಲ್"
+    }
+  },
+  "roles": {
+    "LEARNER": "ಕಲಿಯುವವರು",
+    "COOPERATIVE_MEMBER": "ಸಹಕಾರಿ ಸದಸ್ಯ",
+    "COOPERATIVE_ADMIN": "ಸಹಕಾರಿ ನಿರ್ವಾಹಕ",
+    "TRAINER": "ತರಬೇತುದಾರ / ಮೌಲ್ಯಮಾಪಕ",
+    "JOB_SEEKER": "ಉದ್ಯೋಗ ಆಕಾಂಕ್ಷಿ",
+    "EMPLOYER": "ಉದ್ಯೋಗದಾತ / ನೇಮಕಾತಿದಾರ",
+    "SUPER_ADMIN": "ಸೂಪರ್ ಅಡ್ಮಿನ್"
+  },
+  "actions": {
+    "loading": "ಲೋಡ್ ಆಗುತ್ತಿದೆ...",
+    "save": "ಉಳಿಸಿ",
+    "cancel": "ರದ್ದುಮಾಡಿ",
+    "submit": "ಸಲ್ಲಿಸಿ",
+    "back": "ಹಿಂದೆ",
+    "viewAll": "ಎಲ್ಲವನ್ನೂ ನೋಡಿ",
+    "done": "ಮುಗಿದಿದೆ"
+  }
+}

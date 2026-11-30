@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   RecaptchaVerifier,
   signInWithPhoneNumber,
@@ -9,6 +10,7 @@ import { firebaseAuth } from '../../lib/firebase';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
 import { UserRoleType } from '../../types';
+import { LanguageSelector } from '../../components/common/LanguageSelector';
 import {
   User,
   Mail,
@@ -33,6 +35,7 @@ declare global {
 export const RegisterPage: React.FC = () => {
   const navigate = useNavigate();
   const { register } = useAuth();
+  const { t } = useTranslation(['auth', 'common']);
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -62,12 +65,12 @@ export const RegisterPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
 
   const roles: { value: UserRoleType; label: string; desc: string; icon: any }[] = [
-    { value: 'LEARNER', label: 'Learner', desc: 'Acquire verified skills & earn certificates', icon: GraduationCap },
-    { value: 'COOPERATIVE_MEMBER', label: 'Cooperative Member', desc: 'Participate in cooperative tasks & meetings', icon: Users },
-    { value: 'COOPERATIVE_ADMIN', label: 'Cooperative Admin', desc: 'Govern & manage cooperative society operations', icon: Building2 },
-    { value: 'TRAINER', label: 'Trainer / Assessor', desc: 'Publish courses & assess candidate learning', icon: ShieldCheck },
-    { value: 'JOB_SEEKER', label: 'Job Seeker', desc: 'Discover jobs matching certified skills', icon: Briefcase },
-    { value: 'EMPLOYER', label: 'Employer / Recruiter', desc: 'Post vacancies & evaluate skilled talent', icon: Building2 },
+    { value: 'LEARNER', label: t('common:roles.LEARNER'), desc: t('auth:register.roles.LEARNER'), icon: GraduationCap },
+    { value: 'COOPERATIVE_MEMBER', label: t('common:roles.COOPERATIVE_MEMBER'), desc: t('auth:register.roles.COOPERATIVE_MEMBER'), icon: Users },
+    { value: 'COOPERATIVE_ADMIN', label: t('common:roles.COOPERATIVE_ADMIN'), desc: t('auth:register.roles.COOPERATIVE_ADMIN'), icon: Building2 },
+    { value: 'TRAINER', label: t('common:roles.TRAINER'), desc: t('auth:register.roles.TRAINER'), icon: ShieldCheck },
+    { value: 'JOB_SEEKER', label: t('common:roles.JOB_SEEKER'), desc: t('auth:register.roles.JOB_SEEKER'), icon: Briefcase },
+    { value: 'EMPLOYER', label: t('common:roles.EMPLOYER'), desc: t('auth:register.roles.EMPLOYER'), icon: Building2 },
   ];
 
   const formatIndianE164 = (rawPhone: string): string | null => {
@@ -280,16 +283,20 @@ export const RegisterPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-teal-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-xl text-center">
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-teal-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8 relative">
+      <div className="absolute top-4 right-4 sm:top-6 sm:right-6">
+        <LanguageSelector variant="dark" />
+      </div>
+
+      <div className="sm:mx-auto sm:w-full sm:max-w-xl text-center px-4 pt-6 sm:pt-0">
         <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-gradient-to-tr from-teal-500 to-emerald-400 shadow-lg shadow-teal-500/20 mb-3">
           <span className="text-slate-950 font-black text-xl">H</span>
         </div>
-        <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-          Join the HEXORA Ecosystem
-        </h2>
+        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+          {t('auth:register.title')}
+        </h1>
         <p className="mt-1 text-sm font-medium text-teal-400">
-          Create one account to access Learning, Cooperative ERP, and Employment.
+          {t('auth:register.subtitle')}
         </p>
       </div>
 
@@ -312,7 +319,7 @@ export const RegisterPage: React.FC = () => {
             {/* Full Name */}
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                Full Name *
+                {t('auth:register.fullName')}
               </label>
               <div className="relative rounded-lg shadow-sm">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
@@ -323,8 +330,8 @@ export const RegisterPage: React.FC = () => {
                   required
                   value={formData.fullName}
                   onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                  placeholder="e.g. Ramesh Patel"
-                  className="block w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  placeholder={t('auth:register.fullNamePlaceholder')}
+                  className="block w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
                 />
               </div>
             </div>
@@ -332,7 +339,7 @@ export const RegisterPage: React.FC = () => {
             {/* Email + OTP Verification */}
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                Email Address *
+                {t('auth:register.email')}
               </label>
               <div className="flex gap-2">
                 <div className="relative flex-1 rounded-lg shadow-sm">
@@ -349,14 +356,14 @@ export const RegisterPage: React.FC = () => {
                       setEmailOtpSent(false);
                       setEmailVerified(false);
                     }}
-                    placeholder="name@example.org"
-                    className="block w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 disabled:bg-slate-100"
+                    placeholder={t('auth:register.emailPlaceholder')}
+                    className="block w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 disabled:bg-slate-100"
                   />
                 </div>
                 {emailVerified ? (
                   <span className="inline-flex items-center px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
                     <CheckCircle2 className="w-4 h-4 mr-1" />
-                    Verified
+                    {t('auth:register.verified')}
                   </span>
                 ) : (
                   <button
@@ -365,7 +372,7 @@ export const RegisterPage: React.FC = () => {
                     disabled={emailOtpLoading || !formData.email.trim()}
                     className="px-3 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold whitespace-nowrap disabled:opacity-50"
                   >
-                    {emailOtpLoading ? 'Sending...' : emailOtpSent ? 'Resend OTP' : 'Send OTP'}
+                    {emailOtpLoading ? t('auth:register.sending') : emailOtpSent ? t('auth:register.resendOtp') : t('auth:register.sendOtp')}
                   </button>
                 )}
               </div>
@@ -381,8 +388,8 @@ export const RegisterPage: React.FC = () => {
                       maxLength={6}
                       value={emailOtp}
                       onChange={(e) => setEmailOtp(e.target.value.replace(/\D/g, ''))}
-                      placeholder="Enter 6-digit Email OTP"
-                      className="block w-full pl-9 pr-3 py-2 border border-teal-300 rounded-lg text-sm tracking-widest font-mono focus:outline-none focus:ring-2 focus:ring-teal-500"
+                      placeholder={t('auth:register.enterEmailOtp')}
+                      className="block w-full pl-9 pr-3 py-2 border border-teal-300 rounded-lg text-sm tracking-widest font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
                     />
                   </div>
                   <button
@@ -391,7 +398,7 @@ export const RegisterPage: React.FC = () => {
                     disabled={emailOtpLoading || emailOtp.length !== 6}
                     className="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold disabled:opacity-50"
                   >
-                    Verify Email
+                    {t('auth:register.verifyEmail')}
                   </button>
                 </div>
               )}
@@ -400,7 +407,7 @@ export const RegisterPage: React.FC = () => {
             {/* Mobile Number + Firebase SMS OTP Verification */}
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                Mobile Number *
+                {t('auth:register.mobile')}
               </label>
               <div className="flex gap-2">
                 <div className="relative flex-1 rounded-lg shadow-sm">
@@ -425,7 +432,7 @@ export const RegisterPage: React.FC = () => {
                 {phoneVerified ? (
                   <span className="inline-flex items-center px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
                     <CheckCircle2 className="w-4 h-4 mr-1" />
-                    Verified
+                    {t('auth:register.verified')}
                   </span>
                 ) : (
                   <button
@@ -434,7 +441,7 @@ export const RegisterPage: React.FC = () => {
                     disabled={phoneOtpLoading || !formData.phone.trim()}
                     className="px-3 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold whitespace-nowrap disabled:opacity-50"
                   >
-                    {phoneOtpLoading ? 'Sending...' : phoneOtpSent ? 'Resend OTP' : 'Send OTP'}
+                    {phoneOtpLoading ? t('auth:register.sending') : phoneOtpSent ? t('auth:register.resendOtp') : t('auth:register.sendOtp')}
                   </button>
                 )}
               </div>
@@ -450,8 +457,8 @@ export const RegisterPage: React.FC = () => {
                       maxLength={6}
                       value={phoneOtp}
                       onChange={(e) => setPhoneOtp(e.target.value.replace(/\D/g, ''))}
-                      placeholder="Enter 6-digit Mobile OTP"
-                      className="block w-full pl-9 pr-3 py-2 border border-teal-300 rounded-lg text-sm tracking-widest font-mono focus:outline-none focus:ring-2 focus:ring-teal-500"
+                      placeholder={t('auth:register.enterMobileOtp')}
+                      className="block w-full pl-9 pr-3 py-2 border border-teal-300 rounded-lg text-sm tracking-widest font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
                     />
                   </div>
                   <button
@@ -460,7 +467,7 @@ export const RegisterPage: React.FC = () => {
                     disabled={phoneOtpLoading || phoneOtp.length !== 6}
                     className="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold disabled:opacity-50"
                   >
-                    Verify Mobile
+                    {t('auth:register.verifyMobile')}
                   </button>
                 </div>
               )}
@@ -473,7 +480,7 @@ export const RegisterPage: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                  Password *
+                  {t('auth:register.password')}
                 </label>
                 <div className="relative rounded-lg shadow-sm">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
@@ -484,15 +491,15 @@ export const RegisterPage: React.FC = () => {
                     required
                     value={formData.password}
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                    placeholder="Min. 6 characters"
-                    className="block w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    placeholder={t('auth:register.passwordPlaceholder')}
+                    className="block w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
                   />
                 </div>
               </div>
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                  Confirm Password *
+                  {t('auth:register.confirmPassword')}
                 </label>
                 <div className="relative rounded-lg shadow-sm">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
@@ -503,8 +510,8 @@ export const RegisterPage: React.FC = () => {
                     required
                     value={formData.confirmPassword}
                     onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                    placeholder="Re-enter password"
-                    className="block w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    placeholder={t('auth:register.confirmPlaceholder')}
+                    className="block w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
                   />
                 </div>
               </div>
@@ -513,7 +520,7 @@ export const RegisterPage: React.FC = () => {
             {/* User Category Selection */}
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
-                Intended User Category
+                {t('auth:register.roleHeading')}
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {roles.map((r) => {
@@ -550,7 +557,7 @@ export const RegisterPage: React.FC = () => {
                 <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
               ) : (
                 <>
-                  <span>Complete Registration</span>
+                  <span>{t('auth:register.submitBtn')}</span>
                   <ArrowRight className="w-4 h-4 ml-2 text-teal-400" />
                 </>
               )}
@@ -558,9 +565,9 @@ export const RegisterPage: React.FC = () => {
           </form>
 
           <div className="mt-5 text-center text-xs text-slate-600">
-            Already registered on HEXORA?{' '}
+            {t('auth:register.hasAccount')}{' '}
             <Link to="/login" className="font-bold text-teal-600 hover:text-teal-700">
-              Sign In to Your Account
+              {t('auth:register.signInLink')}
             </Link>
           </div>
         </div>

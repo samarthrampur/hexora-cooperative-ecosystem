@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { api } from '../../services/api';
+import { formatCurrencyINR, formatDateIN, formatNumberIN } from '../../utils/formatters';
 import {
   Users,
   CheckSquare,
@@ -16,6 +18,7 @@ import {
 } from 'lucide-react';
 
 export const ERPDashboard: React.FC = () => {
+  const { t, i18n } = useTranslation(['dashboard', 'common']);
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -67,13 +70,13 @@ export const ERPDashboard: React.FC = () => {
         <div>
           <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-300 text-xs font-bold uppercase tracking-wider mb-2">
             <Building2 className="w-3.5 h-3.5" />
-            <span>Cooperative ERP Environment</span>
+            <span>{t('dashboard:erp.bannerBadge')}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
             {coop?.name || 'Green Valley Agro Producers Cooperative'}
           </h1>
           <p className="mt-1 text-xs text-slate-300">
-            Reg. No: <span className="font-mono font-semibold text-blue-300">{coop?.registrationNumber}</span> • {coop?.type} Cooperative • {coop?.city}, {coop?.state}
+            {t('dashboard:erp.regNo')}: <span className="font-mono font-semibold text-blue-300">{coop?.registrationNumber}</span> • {coop?.type} • {coop?.city}, {coop?.state}
           </p>
         </div>
 
@@ -83,14 +86,14 @@ export const ERPDashboard: React.FC = () => {
             className="px-4 py-2 bg-teal-500 hover:bg-teal-600 text-slate-950 text-xs font-bold rounded-lg shadow-sm flex items-center transition-colors"
           >
             <GraduationCap className="w-4 h-4 mr-1.5" />
-            Assign LMS Course
+            {t('dashboard:erp.assignCourse')}
           </Link>
           <Link
             to="/erp/attendance"
             className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white text-xs font-bold rounded-lg border border-white/20 transition-colors flex items-center"
           >
             <Clock className="w-4 h-4 mr-1.5 text-blue-400" />
-            Attendance Tracker
+            {t('dashboard:erp.attendanceTracker')}
           </Link>
         </div>
       </div>
@@ -99,49 +102,49 @@ export const ERPDashboard: React.FC = () => {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Total Members</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">{t('dashboard:erp.totalMembers')}</span>
             <div className="p-2 bg-blue-50 text-blue-700 rounded-lg">
               <Users className="w-4 h-4" />
             </div>
           </div>
-          <p className="mt-2 text-2xl font-black text-slate-900">{stats.totalMembers}</p>
-          <p className="mt-1 text-[11px] text-slate-500">{stats.activeMembers} active voting members</p>
+          <p className="mt-2 text-2xl font-black text-slate-900">{formatNumberIN(stats.totalMembers, i18n.language)}</p>
+          <p className="mt-1 text-[11px] text-slate-500">{formatNumberIN(stats.activeMembers, i18n.language)} {t('dashboard:erp.activeMembers')}</p>
         </div>
 
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Today's Attendance</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">{t('dashboard:erp.todayAttendance')}</span>
             <div className="p-2 bg-emerald-50 text-emerald-600 rounded-lg">
               <Clock className="w-4 h-4" />
             </div>
           </div>
-          <p className="mt-2 text-2xl font-black text-slate-900">{stats.todayAttendance}</p>
-          <p className="mt-1 text-[11px] text-emerald-600 font-semibold">{stats.attendanceRate}% check-in rate</p>
+          <p className="mt-2 text-2xl font-black text-slate-900">{formatNumberIN(stats.todayAttendance, i18n.language)}</p>
+          <p className="mt-1 text-[11px] text-emerald-600 font-semibold">{stats.attendanceRate}% {t('dashboard:erp.attendanceRate')}</p>
         </div>
 
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Pending Tasks</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">{t('dashboard:erp.pendingTasks')}</span>
             <div className="p-2 bg-amber-50 text-amber-600 rounded-lg">
               <CheckSquare className="w-4 h-4" />
             </div>
           </div>
-          <p className="mt-2 text-2xl font-black text-slate-900">{stats.pendingTasks}</p>
-          <p className="mt-1 text-[11px] text-slate-500">Operational tasks in progress</p>
+          <p className="mt-2 text-2xl font-black text-slate-900">{formatNumberIN(stats.pendingTasks, i18n.language)}</p>
+          <p className="mt-1 text-[11px] text-slate-500">{t('dashboard:erp.pendingTasks')}</p>
         </div>
 
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Net Treasury</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">{t('dashboard:erp.netTreasury')}</span>
             <div className="p-2 bg-teal-50 text-teal-600 rounded-lg">
               <DollarSign className="w-4 h-4" />
             </div>
           </div>
           <p className="mt-2 text-2xl font-black text-slate-900">
-            ₹{stats.netBalance.toLocaleString('en-IN')}
+            {formatCurrencyINR(stats.netBalance, i18n.language)}
           </p>
           <p className="mt-1 text-[11px] text-slate-500">
-            Income: ₹{stats.totalIncome.toLocaleString('en-IN')}
+            {t('dashboard:erp.income')}: {formatCurrencyINR(stats.totalIncome, i18n.language)}
           </p>
         </div>
       </div>
@@ -171,7 +174,7 @@ export const ERPDashboard: React.FC = () => {
                     <p className="text-xs font-bold text-slate-900">{task.title}</p>
                     <p className="text-[11px] text-slate-500 mt-0.5">
                       Assigned: {task.assignedMember?.user?.fullName || 'Unassigned'} • Due:{' '}
-                      {task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'N/A'}
+                      {task.dueDate ? formatDateIN(task.dueDate, i18n.language) : 'N/A'}
                     </p>
                   </div>
                   <span

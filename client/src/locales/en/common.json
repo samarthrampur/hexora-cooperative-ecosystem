@@ -1,0 +1,95 @@
+{
+  "brand": {
+    "name": "HEXORA",
+    "subtitle": "Cooperative Ecosystem",
+    "tagline": "Empowering Skills. Strengthening Cooperatives. Connecting Opportunities."
+  },
+  "header": {
+    "switchWorkspace": "Switch Workspace",
+    "selectWorkspace": "Select Dedicated Workspace",
+    "viewPurposeHub": "View Purpose Selection Cards →",
+    "workspacePurposeHub": "Workspace Purpose Hub",
+    "profileSecurity": "Profile & Security",
+    "signOut": "Sign Out",
+    "notifications": "Notifications",
+    "newCount": "2 New",
+    "notifSkillTitle": "Verified Skills Added!",
+    "notifSkillDesc": "Your Agritech IoT certificate added 2 verified skills to your Job Profile.",
+    "notifMeetingTitle": "Q3 Audit Meeting Scheduled",
+    "notifMeetingDesc": "Green Valley Cooperative executive meeting set for this Friday.",
+    "openMenu": "Open navigation menu",
+    "closeMenu": "Close navigation menu",
+    "language": "Language"
+  },
+  "workspaces": {
+    "LMS": {
+      "label": "Learning Management System",
+      "sublabel": "Capacity Building & Certifications",
+      "sidebarName": "Learning Workspace",
+      "sidebarTag": "LMS Environment"
+    },
+    "ERP": {
+      "label": "Cooperative ERP",
+      "sublabel": "Operations, Members & Governance",
+      "sidebarName": "Cooperative ERP",
+      "sidebarTag": "Management Environment"
+    },
+    "EMPLOYMENT": {
+      "label": "Employment Ecosystem",
+      "sublabel": "Skills, Jobs & Talent Network",
+      "sidebarName": "Employment Ecosystem",
+      "sidebarTag": "Career Environment"
+    }
+  },
+  "sidebar": {
+    "activeWorkspace": "Active Workspace",
+    "footerTitle": "HEXORA Cooperative Portal",
+    "footerSubtitle": "SIH26087 Hardware Extensible",
+    "aiBadge": "AI",
+    "syncBadge": "SYNC",
+    "nav": {
+      "learnerDashboard": "Learner Dashboard",
+      "courseCatalogue": "Course Catalogue",
+      "myCourses": "My Enrolled Courses",
+      "assessments": "Assessments & Quizzes",
+      "certificates": "Certificates Earned",
+      "aiLearningAssistant": "AI Learning Assistant",
+      "trainerStudio": "Trainer Studio",
+      "erpOverview": "ERP Overview",
+      "memberDirectory": "Member Directory",
+      "orgHierarchy": "Org Hierarchy & Depts",
+      "taskManagement": "Task Management",
+      "attendance": "Attendance & Biometrics",
+      "meetings": "Meetings & Minutes",
+      "financials": "Financial Records",
+      "documents": "Document Archive",
+      "hardware": "Hardware IoT Devices",
+      "assignTraining": "Assign LMS Training",
+      "careerDashboard": "Career Dashboard",
+      "discoverVacancies": "Discover Vacancies",
+      "candidateProfile": "Candidate Profile & CV",
+      "myApplications": "My Applications",
+      "skillGap": "Skill Gap Analyzer",
+      "aiCareerAdvisor": "AI Career Assistant",
+      "employerPortal": "Employer Portal"
+    }
+  },
+  "roles": {
+    "LEARNER": "Learner",
+    "COOPERATIVE_MEMBER": "Cooperative Member",
+    "COOPERATIVE_ADMIN": "Cooperative Admin",
+    "TRAINER": "Trainer / Assessor",
+    "JOB_SEEKER": "Job Seeker",
+    "EMPLOYER": "Employer / Recruiter",
+    "SUPER_ADMIN": "Super Admin"
+  },
+  "actions": {
+    "loading": "Loading...",
+    "save": "Save",
+    "cancel": "Cancel",
+    "submit": "Submit",
+    "back": "Back",
+    "viewAll": "View All",
+    "done": "Done"
+  }
+}

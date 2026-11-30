@@ -1,0 +1,33 @@
+{
+  "badge": "Purpose-Based Workspace Selection",
+  "headingPrefix": "Welcome to",
+  "headingSuffix": "What is your purpose for using our platform?",
+  "subtitle": "Choose the workspace that best matches what you want to accomplish. You will enter a dedicated environment designed for your needs.",
+  "accessNoticeTitle": "Workspace Access Notice",
+  "accessDenied": "Your user account ({{email}}) is not currently assigned to the {{workspace}} workspace. Please contact your administrator or request an enrollment elevation.",
+  "restrictedLabel": "Access Restricted",
+  "footerNote": "You can switch between authorized workspaces at any time using the top navigation bar.",
+  "cards": {
+    "LMS": {
+      "badge": "Capacity Building",
+      "title": "Learning Management System",
+      "description": "Develop your knowledge, acquire new skills, access structured learning programmes, complete assessments and track your educational progress.",
+      "stats": "Courses, Quizzes & Verified Badges",
+      "btnLabel": "Enter Learning Workspace"
+    },
+    "ERP": {
+      "badge": "Cooperative ERP",
+      "title": "Cooperative Management",
+      "description": "Manage cooperative activities, organize members, coordinate responsibilities, maintain organizational records and monitor operational performance.",
+      "stats": "Directory, Attendance, Finance & Hardware Sync",
+      "btnLabel": "Enter Management Workspace"
+    },
+    "EMPLOYMENT": {
+      "badge": "Talent Ecosystem",
+      "title": "Employment and Careers",
+      "description": "Discover employment opportunities, build your professional profile, identify your skills, connect with employers and find career opportunities.",
+      "stats": "AI Job Matching & Skill Gap Analysis",
+      "btnLabel": "Enter Employment Workspace"
+    }
+  }
+}

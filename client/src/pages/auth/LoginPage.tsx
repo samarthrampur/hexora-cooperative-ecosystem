@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
 import { getDefaultRouteForWorkspace } from '../../utils/roleRouting';
+import { LanguageSelector } from '../../components/common/LanguageSelector';
 import { Eye, EyeOff, Lock, Mail, ArrowRight, ShieldCheck, CheckCircle2 } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const { login } = useAuth();
+  const { t } = useTranslation(['auth', 'common']);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -42,7 +45,7 @@ export const LoginPage: React.FC = () => {
     setError(null);
 
     if (!email.trim() || !password.trim()) {
-      setError('Please provide both email address and password.');
+      setError(t('auth:login.missingCredentials'));
       return;
     }
 
@@ -57,7 +60,7 @@ export const LoginPage: React.FC = () => {
         navigate(getDefaultRouteForWorkspace(user.activeWorkspace, user));
       }
     } catch (err: any) {
-      setError(err.message || 'Authentication failed. Please verify your credentials.');
+      setError(err.message || t('auth:login.authFailed'));
     } finally {
       setLoading(false);
     }
@@ -97,26 +100,30 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-teal-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-teal-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8 relative">
+      <div className="absolute top-4 right-4 sm:top-6 sm:right-6">
+        <LanguageSelector variant="dark" />
+      </div>
+
+      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center px-4">
         {/* Hexora Modern Badge */}
         <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-tr from-teal-500 to-emerald-400 shadow-xl shadow-teal-500/20 mb-4">
           <span className="text-slate-950 font-black text-2xl tracking-tighter">H</span>
         </div>
-        <h2 className="text-3xl font-extrabold tracking-tight text-white">
-          HEXORA
-        </h2>
+        <h1 className="text-3xl font-extrabold tracking-tight text-white">
+          {t('common:brand.name')}
+        </h1>
         <p className="mt-1 text-sm font-medium text-teal-400">
-          Empowering Skills. Strengthening Cooperatives. Connecting Opportunities.
+          {t('common:brand.tagline')}
         </p>
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4">
         <div className="bg-white/95 backdrop-blur-md py-8 px-6 shadow-2xl rounded-2xl sm:px-10 border border-white/20">
           <div className="mb-6">
-            <h3 className="text-lg font-bold text-slate-900">Welcome Back</h3>
+            <h2 className="text-lg font-bold text-slate-900">{t('auth:login.title')}</h2>
             <p className="text-xs text-slate-500">
-              Sign in with your centralized credentials to access your workspaces.
+              {t('auth:login.subtitle')}
             </p>
           </div>
 
@@ -129,44 +136,47 @@ export const LoginPage: React.FC = () => {
 
           <form className="space-y-4" onSubmit={handleSubmit}>
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                Email Address
+              <label htmlFor="login-email" className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                {t('auth:login.emailLabel')}
               </label>
               <div className="relative rounded-lg shadow-sm">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                   <Mail className="w-4 h-4" />
                 </div>
                 <input
+                  id="login-email"
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@example.org"
-                  className="block w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
+                  placeholder={t('auth:login.emailPlaceholder')}
+                  className="block w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm placeholder-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus:border-teal-500"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                Password
+              <label htmlFor="login-password" className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                {t('auth:login.passwordLabel')}
               </label>
               <div className="relative rounded-lg shadow-sm">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                   <Lock className="w-4 h-4" />
                 </div>
                 <input
+                  id="login-password"
                   type={showPassword ? 'text' : 'password'}
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="block w-full pl-9 pr-10 py-2 border border-slate-300 rounded-lg text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
+                  className="block w-full pl-9 pr-10 py-2 border border-slate-300 rounded-lg text-sm placeholder-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus:border-teal-500"
                 />
                 <button
                   type="button"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600"
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 rounded-r-lg"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -179,30 +189,30 @@ export const LoginPage: React.FC = () => {
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="h-4 w-4 text-teal-600 focus:ring-teal-500 border-slate-300 rounded"
+                  className="h-4 w-4 text-teal-600 focus-visible:ring-teal-500 border-slate-300 rounded"
                 />
-                <span className="ml-2">Remember me</span>
+                <span className="ml-2">{t('auth:login.rememberMe')}</span>
               </label>
 
               <button
                 type="button"
                 onClick={() => setShowForgotModal(true)}
-                className="font-medium text-teal-600 hover:text-teal-700"
+                className="font-medium text-teal-600 hover:text-teal-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 rounded"
               >
-                Forgot password?
+                {t('auth:login.forgotPassword')}
               </button>
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-2 flex justify-center items-center py-2.5 px-4 border border-transparent rounded-lg shadow-md text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 transition-all disabled:opacity-50"
+              className="w-full mt-2 flex justify-center items-center py-2.5 px-4 border border-transparent rounded-lg shadow-md text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-teal-500 transition-all disabled:opacity-50"
             >
               {loading ? (
                 <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
               ) : (
                 <>
-                  <span>Sign In to HEXORA</span>
+                  <span>{t('auth:login.signInBtn')}</span>
                   <ArrowRight className="w-4 h-4 ml-2 text-teal-400" />
                 </>
               )}
@@ -211,9 +221,9 @@ export const LoginPage: React.FC = () => {
 
           {/* Create Account link */}
           <div className="mt-5 text-center text-xs text-slate-600">
-            Don't have an account yet?{' '}
+            {t('auth:login.noAccount')}{' '}
             <Link to="/register" className="font-bold text-teal-600 hover:text-teal-700">
-              Create New Account
+              {t('auth:login.createAccount')}
             </Link>
           </div>
 
@@ -221,7 +231,7 @@ export const LoginPage: React.FC = () => {
           <div className="mt-6 pt-5 border-t border-slate-200">
             <div className="flex items-center justify-between mb-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                1-Click Demo Logins
+                {t('auth:login.demoTitle')}
               </span>
               <ShieldCheck className="w-3.5 h-3.5 text-teal-600" />
             </div>
@@ -244,11 +254,18 @@ export const LoginPage: React.FC = () => {
 
       {/* Forgot Password Modal */}
       {showForgotModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="forgot-password-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in"
+        >
           <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100">
-            <h4 className="text-base font-bold text-slate-900 mb-2">Reset Password</h4>
+            <h4 id="forgot-password-title" className="text-base font-bold text-slate-900 mb-2">
+              {t('auth:login.forgotModalTitle')}
+            </h4>
             <p className="text-xs text-slate-500 mb-4">
-              Enter your registered email address and we'll send you a secure verification link.
+              {t('auth:login.forgotModalDesc')}
             </p>
 
             {forgotError && (
@@ -268,7 +285,7 @@ export const LoginPage: React.FC = () => {
                   onClick={closeForgotModal}
                   className="w-full py-2 text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 rounded-lg"
                 >
-                  Done
+                  {t('common:actions.done')}
                 </button>
               </div>
             ) : (
@@ -278,9 +295,9 @@ export const LoginPage: React.FC = () => {
                   required
                   value={forgotEmail}
                   onChange={(e) => setForgotEmail(e.target.value)}
-                  placeholder="name@example.org"
+                  placeholder={t('auth:login.emailPlaceholder')}
                   disabled={forgotLoading}
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 disabled:bg-slate-100"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 disabled:bg-slate-100"
                 />
                 <div className="flex space-x-2 pt-2">
                   <button
@@ -289,14 +306,14 @@ export const LoginPage: React.FC = () => {
                     disabled={forgotLoading}
                     className="flex-1 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg disabled:opacity-50"
                   >
-                    Cancel
+                    {t('common:actions.cancel')}
                   </button>
                   <button
                     type="submit"
                     disabled={forgotLoading}
                     className="flex-1 py-2 text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 rounded-lg disabled:opacity-50"
                   >
-                    {forgotLoading ? 'Sending...' : 'Send Link'}
+                    {forgotLoading ? t('auth:login.sending') : t('auth:login.sendLink')}
                   </button>
                 </div>
               </form>

@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
+import { formatNumberIN } from '../../utils/formatters';
 import {
   Briefcase,
   Search,
@@ -18,6 +20,7 @@ import {
 
 export const EmploymentDashboard: React.FC = () => {
   const { user } = useAuth();
+  const { t, i18n } = useTranslation(['dashboard', 'common']);
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -65,13 +68,13 @@ export const EmploymentDashboard: React.FC = () => {
         <div>
           <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-bold uppercase tracking-wider mb-2">
             <Briefcase className="w-3.5 h-3.5" />
-            <span>Employment & Talent Ecosystem</span>
+            <span>{t('dashboard:employment.bannerBadge')}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            Career Portal for {user?.fullName || 'Candidate'}
+            {t('dashboard:employment.welcome', { name: user?.fullName || t('common:roles.JOB_SEEKER') })}
           </h1>
           <p className="mt-1 text-xs text-slate-300 max-w-xl">
-            Match with verified cooperative, agritech, and cold-chain opportunities. Your completed LMS certifications automatically strengthen your profile credentials.
+            {t('dashboard:employment.subtitle')}
           </p>
         </div>
 
@@ -81,14 +84,14 @@ export const EmploymentDashboard: React.FC = () => {
             className="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-xs font-bold rounded-lg shadow-sm flex items-center transition-colors"
           >
             <Search className="w-4 h-4 mr-1.5" />
-            Discover Vacancies
+            {t('dashboard:employment.discoverVacancies')}
           </Link>
           <Link
             to="/employment/skill-gap"
             className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white text-xs font-bold rounded-lg border border-white/20 transition-colors flex items-center"
           >
             <Target className="w-4 h-4 mr-1.5 text-teal-300" />
-            Skill Gap Analyzer
+            {t('dashboard:employment.skillGapAnalyzer')}
           </Link>
         </div>
       </div>
@@ -97,46 +100,46 @@ export const EmploymentDashboard: React.FC = () => {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Active Openings</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">{t('dashboard:employment.activeOpenings')}</span>
             <div className="p-2 bg-emerald-50 text-emerald-600 rounded-lg">
               <Briefcase className="w-4 h-4" />
             </div>
           </div>
-          <p className="mt-2 text-2xl font-black text-slate-900">{stats.activeJobsAvailable}</p>
-          <p className="mt-1 text-[11px] text-slate-500">Matching agritech & coop roles</p>
+          <p className="mt-2 text-2xl font-black text-slate-900">{formatNumberIN(stats.activeJobsAvailable, i18n.language)}</p>
+          <p className="mt-1 text-[11px] text-slate-500">{t('dashboard:employment.activeOpenings')}</p>
         </div>
 
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Verified Skills</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">{t('dashboard:employment.verifiedSkills')}</span>
             <div className="p-2 bg-teal-50 text-teal-600 rounded-lg">
               <Award className="w-4 h-4" />
             </div>
           </div>
-          <p className="mt-2 text-2xl font-black text-slate-900">{stats.verifiedSkills}</p>
-          <p className="mt-1 text-[11px] text-teal-600 font-semibold">Certified by HEXORA LMS</p>
+          <p className="mt-2 text-2xl font-black text-slate-900">{formatNumberIN(stats.verifiedSkills, i18n.language)}</p>
+          <p className="mt-1 text-[11px] text-teal-600 font-semibold">{t('dashboard:employment.verifiedSkills')}</p>
         </div>
 
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Applications</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">{t('dashboard:employment.applicationsSent')}</span>
             <div className="p-2 bg-blue-50 text-blue-600 rounded-lg">
               <Clock className="w-4 h-4" />
             </div>
           </div>
-          <p className="mt-2 text-2xl font-black text-slate-900">{stats.totalApplications}</p>
-          <p className="mt-1 text-[11px] text-slate-500">Active pipeline candidacies</p>
+          <p className="mt-2 text-2xl font-black text-slate-900">{formatNumberIN(stats.totalApplications, i18n.language)}</p>
+          <p className="mt-1 text-[11px] text-slate-500">{t('dashboard:employment.applicationsSent')}</p>
         </div>
 
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Skill Competencies</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">{t('dashboard:employment.totalSkills')}</span>
             <div className="p-2 bg-amber-50 text-amber-600 rounded-lg">
               <CheckCircle2 className="w-4 h-4" />
             </div>
           </div>
-          <p className="mt-2 text-2xl font-black text-slate-900">{stats.totalSkills}</p>
-          <p className="mt-1 text-[11px] text-slate-500">Mapped on your candidate profile</p>
+          <p className="mt-2 text-2xl font-black text-slate-900">{formatNumberIN(stats.totalSkills, i18n.language)}</p>
+          <p className="mt-1 text-[11px] text-slate-500">{t('dashboard:employment.totalSkills')}</p>
         </div>
       </div>
 
@@ -146,14 +149,14 @@ export const EmploymentDashboard: React.FC = () => {
           <div>
             <h2 className="text-lg font-bold text-slate-900 flex items-center">
               <Sparkles className="w-4 h-4 mr-2 text-emerald-600" />
-              Intelligent Career Matches
+              {t('dashboard:employment.recommendedMatches')}
             </h2>
             <p className="text-xs text-slate-500">
-              Ranked dynamically by matching your verified skills against employer specifications.
+              {t('dashboard:employment.subtitle')}
             </p>
           </div>
           <Link to="/employment/jobs" className="text-xs font-bold text-emerald-600 hover:text-emerald-700">
-            View All Vacancies →
+            {t('common:actions.viewAll')} →
           </Link>
         </div>
 

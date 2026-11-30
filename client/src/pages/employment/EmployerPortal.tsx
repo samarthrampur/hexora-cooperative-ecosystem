@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { api } from '../../services/api';
 import { JobPosting, Skill } from '../../types';
 import {
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react';
 
 export const EmployerPortal: React.FC = () => {
+  const { t } = useTranslation('dashboard');
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [showPostModal, setShowPostModal] = useState(false);
@@ -89,10 +91,10 @@ export const EmployerPortal: React.FC = () => {
         <div>
           <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight flex items-center">
             <Building2 className="w-6 h-6 mr-2 text-emerald-600" />
-            Employer Recruitment Management Portal
+            {t('employer.title')}
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Publish vacancies, filter applicants by verified LMS skills, and manage selection pipelines.
+            {t('employer.subtitle')}
           </p>
         </div>
 

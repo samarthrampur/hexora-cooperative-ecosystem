@@ -1,0 +1,95 @@
+{
+  "brand": {
+    "name": "HEXORA",
+    "subtitle": "सहकारी पारिस्थितिकी तंत्र",
+    "tagline": "कौशल को सशक्त बनाना। सहकारी समितियों को मजबूत करना। अवसरों को जोड़ना।"
+  },
+  "header": {
+    "switchWorkspace": "कार्यक्षेत्र बदलें",
+    "selectWorkspace": "समर्पित कार्यक्षेत्र चुनें",
+    "viewPurposeHub": "उद्देश्य चयन कार्ड देखें →",
+    "workspacePurposeHub": "कार्यक्षेत्र उद्देश्य केंद्र",
+    "profileSecurity": "प्रोफ़ाइल और सुरक्षा",
+    "signOut": "साइन आउट",
+    "notifications": "सूचनाएं",
+    "newCount": "2 नई",
+    "notifSkillTitle": "सत्यापित कौशल जोड़े गए!",
+    "notifSkillDesc": "आपके एग्रीटेक IoT प्रमाणपत्र ने आपकी जॉब प्रोफ़ाइल में 2 सत्यापित कौशल जोड़े हैं।",
+    "notifMeetingTitle": "Q3 ऑडिट बैठक निर्धारित",
+    "notifMeetingDesc": "ग्रीन वैली कोऑपरेटिव की कार्यकारी बैठक इस शुक्रवार को निर्धारित है।",
+    "openMenu": "नेविगेशन मेनू खोलें",
+    "closeMenu": "नेविगेशन मेनू बंद करें",
+    "language": "भाषा"
+  },
+  "workspaces": {
+    "LMS": {
+      "label": "शिक्षण प्रबंधन प्रणाली (LMS)",
+      "sublabel": "क्षमता निर्माण और प्रमाणपत्र",
+      "sidebarName": "शिक्षण कार्यक्षेत्र",
+      "sidebarTag": "LMS वातावरण"
+    },
+    "ERP": {
+      "label": "सहकारी ERP",
+      "sublabel": "संचालन, सदस्य और प्रशासन",
+      "sidebarName": "सहकारी ERP",
+      "sidebarTag": "प्रबंधन वातावरण"
+    },
+    "EMPLOYMENT": {
+      "label": "रोजगार पारिस्थितिकी तंत्र",
+      "sublabel": "कौशल, नौकरियां और प्रतिभा नेटवर्क",
+      "sidebarName": "रोजगार पारिस्थितिकी तंत्र",
+      "sidebarTag": "करियर वातावरण"
+    }
+  },
+  "sidebar": {
+    "activeWorkspace": "सक्रिय कार्यक्षेत्र",
+    "footerTitle": "HEXORA सहकारी पोर्टल",
+    "footerSubtitle": "SIH26087 हार्डवेयर विस्तार योग्य",
+    "aiBadge": "AI",
+    "syncBadge": "SYNC",
+    "nav": {
+      "learnerDashboard": "शिक्षार्थी डैशबोर्ड",
+      "courseCatalogue": "कोर्स सूची",
+      "myCourses": "मेरे नामांकित कोर्स",
+      "assessments": "मूल्यांकन और क्विज़",
+      "certificates": "अर्जित प्रमाणपत्र",
+      "aiLearningAssistant": "AI शिक्षण सहायक",
+      "trainerStudio": "प्रशिक्षक स्टूडियो",
+      "erpOverview": "ERP अवलोकन",
+      "memberDirectory": "सदस्य निर्देशिका",
+      "orgHierarchy": "संगठन संरचना और विभाग",
+      "taskManagement": "कार्य प्रबंधन",
+      "attendance": "उपस्थिति और बायोमेट्रिक्स",
+      "meetings": "बैठकें और कार्यवृत्त",
+      "financials": "वित्तीय रिकॉर्ड",
+      "documents": "दस्तावेज़ संग्रह",
+      "hardware": "हार्डवेयर IoT उपकरण",
+      "assignTraining": "LMS प्रशिक्षण सौंपें",
+      "careerDashboard": "करियर डैशबोर्ड",
+      "discoverVacancies": "रिक्तियां खोजें",
+      "candidateProfile": "उम्मीदवार प्रोफ़ाइल और CV",
+      "myApplications": "मेरे आवेदन",
+      "skillGap": "कौशल अंतर विश्लेषक",
+      "aiCareerAdvisor": "AI करियर सहायक",
+      "employerPortal": "नियोक्ता पोर्टल"
+    }
+  },
+  "roles": {
+    "LEARNER": "शिक्षार्थी",
+    "COOPERATIVE_MEMBER": "सहकारी सदस्य",
+    "COOPERATIVE_ADMIN": "सहकारी प्रशासक",
+    "TRAINER": "प्रशिक्षक / मूल्यांकनकर्ता",
+    "JOB_SEEKER": "नौकरी खोजने वाला",
+    "EMPLOYER": "नियोक्ता / भर्तीकर्ता",
+    "SUPER_ADMIN": "सुपर एडमिन"
+  },
+  "actions": {
+    "loading": "लोड हो रहा है...",
+    "save": "सहेजें",
+    "cancel": "रद्द करें",
+    "submit": "जमा करें",
+    "back": "वापस",
+    "viewAll": "सभी देखें",
+    "done": "पूर्ण"
+  }
+}

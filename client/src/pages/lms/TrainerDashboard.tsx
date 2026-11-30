@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { api } from '../../services/api';
 import { CourseCategory, Skill } from '../../types';
 import { PlusCircle, BookOpen, CheckCircle, Award, Users } from 'lucide-react';
 
 export const TrainerDashboard: React.FC = () => {
+  const { t } = useTranslation('dashboard');
   const [categories, setCategories] = useState<CourseCategory[]>([]);
   const [skills, setSkills] = useState<Skill[]>([]);
   const [title, setTitle] = useState('');
@@ -81,10 +83,10 @@ export const TrainerDashboard: React.FC = () => {
       <div>
         <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight flex items-center">
           <PlusCircle className="w-6 h-6 mr-2 text-teal-600" />
-          Trainer Studio & Course Creator
+          {t('trainer.title')}
         </h1>
         <p className="text-xs text-slate-500 mt-0.5">
-          Design capacity building curriculums and attach verified competency badges for cooperative members.
+          {t('trainer.subtitle')}
         </p>
       </div>
 

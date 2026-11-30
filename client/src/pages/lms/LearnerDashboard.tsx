@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
+import { formatNumberIN } from '../../utils/formatters';
 import {
   GraduationCap,
   BookOpen,
@@ -17,6 +19,7 @@ import {
 export const LearnerDashboard: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { t, i18n } = useTranslation(['dashboard', 'common']);
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -63,13 +66,13 @@ export const LearnerDashboard: React.FC = () => {
         <div className="relative z-10 max-w-2xl">
           <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-teal-500/20 border border-teal-500/30 text-teal-300 text-xs font-bold uppercase tracking-wider mb-3">
             <GraduationCap className="w-3.5 h-3.5" />
-            <span>Cooperative Capacity Building LMS</span>
+            <span>{t('dashboard:lms.bannerBadge')}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            Welcome back, {user?.fullName || 'Learner'}!
+            {t('dashboard:lms.welcome', { name: user?.fullName || t('common:roles.LEARNER') })}
           </h1>
           <p className="mt-2 text-sm text-slate-300 leading-relaxed">
-            Acquire specialized cooperative governance, sustainable agritech, and operational competencies. Certified skills directly integrate into your employment profile.
+            {t('dashboard:lms.subtitle')}
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
             <Link
@@ -77,14 +80,14 @@ export const LearnerDashboard: React.FC = () => {
               className="px-4 py-2 bg-teal-500 hover:bg-teal-600 text-slate-950 text-xs font-bold rounded-lg shadow-md transition-colors inline-flex items-center"
             >
               <BookOpen className="w-4 h-4 mr-1.5" />
-              Explore Course Catalogue
+              {t('dashboard:lms.exploreCatalogue')}
             </Link>
             <Link
               to="/lms/ai-assistant"
               className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white text-xs font-bold rounded-lg transition-colors inline-flex items-center border border-white/20"
             >
               <Bot className="w-4 h-4 mr-1.5 text-teal-400" />
-              Ask AI Learning Tutor
+              {t('dashboard:lms.askTutor')}
             </Link>
           </div>
         </div>
@@ -97,49 +100,49 @@ export const LearnerDashboard: React.FC = () => {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Enrolled Courses</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">{t('dashboard:lms.enrolledCourses')}</span>
             <div className="p-2 bg-teal-50 text-teal-600 rounded-lg">
               <BookOpen className="w-4 h-4" />
             </div>
           </div>
-          <p className="mt-2 text-2xl font-black text-slate-900">{stats.totalEnrolled}</p>
+          <p className="mt-2 text-2xl font-black text-slate-900">{formatNumberIN(stats.totalEnrolled, i18n.language)}</p>
           <p className="mt-1 text-[11px] text-slate-500 flex items-center">
             <TrendingUp className="w-3 h-3 text-emerald-500 mr-1" />
-            Active learning path
+            {t('dashboard:lms.continueLearning')}
           </p>
         </div>
 
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">In Progress</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">{t('dashboard:lms.inProgress')}</span>
             <div className="p-2 bg-blue-50 text-blue-600 rounded-lg">
               <Clock className="w-4 h-4" />
             </div>
           </div>
-          <p className="mt-2 text-2xl font-black text-slate-900">{stats.ongoingCount}</p>
-          <p className="mt-1 text-[11px] text-slate-500">Lessons pending completion</p>
+          <p className="mt-2 text-2xl font-black text-slate-900">{formatNumberIN(stats.ongoingCount, i18n.language)}</p>
+          <p className="mt-1 text-[11px] text-slate-500">{t('dashboard:lms.inProgress')}</p>
         </div>
 
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Completed Courses</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">{t('dashboard:lms.completed')}</span>
             <div className="p-2 bg-emerald-50 text-emerald-600 rounded-lg">
               <CheckCircle className="w-4 h-4" />
             </div>
           </div>
-          <p className="mt-2 text-2xl font-black text-slate-900">{stats.completedCount}</p>
-          <p className="mt-1 text-[11px] text-slate-500">100% curriculum covered</p>
+          <p className="mt-2 text-2xl font-black text-slate-900">{formatNumberIN(stats.completedCount, i18n.language)}</p>
+          <p className="mt-1 text-[11px] text-slate-500">{t('dashboard:lms.completed')}</p>
         </div>
 
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Certificates</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">{t('dashboard:lms.certificatesEarned')}</span>
             <div className="p-2 bg-amber-50 text-amber-600 rounded-lg">
               <Award className="w-4 h-4" />
             </div>
           </div>
-          <p className="mt-2 text-2xl font-black text-slate-900">{stats.certificatesEarned}</p>
-          <p className="mt-1 text-[11px] text-teal-600 font-semibold">Verified badges issued</p>
+          <p className="mt-2 text-2xl font-black text-slate-900">{formatNumberIN(stats.certificatesEarned, i18n.language)}</p>
+          <p className="mt-1 text-[11px] text-teal-600 font-semibold">{t('dashboard:lms.certificatesEarned')}</p>
         </div>
       </div>
 

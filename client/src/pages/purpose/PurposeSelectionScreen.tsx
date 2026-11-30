@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
 import { WorkspaceType } from '../../types';
 import { getDefaultRouteForWorkspace } from '../../utils/roleRouting';
+import { LanguageSelector } from '../../components/common/LanguageSelector';
 import {
   GraduationCap,
   Building2,
@@ -17,6 +19,7 @@ import {
 export const PurposeSelectionScreen: React.FC = () => {
   const { user, selectWorkspace, canAccessWorkspace } = useAuth();
   const navigate = useNavigate();
+  const { t } = useTranslation(['purpose', 'common']);
   const [selected, setSelected] = useState<WorkspaceType | null>(user?.activeWorkspace || null);
   const [loading, setLoading] = useState(false);
   const [deniedMessage, setDeniedMessage] = useState<string | null>(null);
@@ -36,45 +39,42 @@ export const PurposeSelectionScreen: React.FC = () => {
   }[] = [
     {
       type: 'LMS',
-      title: 'Learning Management System',
-      description:
-        'Develop your knowledge, acquire new skills, access structured learning programmes, complete assessments and track your educational progress.',
+      title: t('purpose:cards.LMS.title'),
+      description: t('purpose:cards.LMS.description'),
       icon: GraduationCap,
       themeBorder: 'hover:border-teal-500 hover:shadow-teal-500/10',
       themeHover: 'group-hover:bg-teal-50 group-hover:text-teal-600',
       themeAccent: 'text-teal-600',
       themeBg: 'bg-teal-500',
-      btnLabel: 'Enter Learning Workspace',
-      badge: 'Capacity Building',
-      stats: 'Courses, Quizzes & Verified Badges',
+      btnLabel: t('purpose:cards.LMS.btnLabel'),
+      badge: t('purpose:cards.LMS.badge'),
+      stats: t('purpose:cards.LMS.stats'),
     },
     {
       type: 'ERP',
-      title: 'Cooperative Management',
-      description:
-        'Manage cooperative activities, organize members, coordinate responsibilities, maintain organizational records and monitor operational performance.',
+      title: t('purpose:cards.ERP.title'),
+      description: t('purpose:cards.ERP.description'),
       icon: Building2,
       themeBorder: 'hover:border-blue-600 hover:shadow-blue-600/10',
       themeHover: 'group-hover:bg-blue-50 group-hover:text-blue-700',
       themeAccent: 'text-blue-700',
       themeBg: 'bg-blue-700',
-      btnLabel: 'Enter Management Workspace',
-      badge: 'Cooperative ERP',
-      stats: 'Directory, Attendance, Finance & Hardware Sync',
+      btnLabel: t('purpose:cards.ERP.btnLabel'),
+      badge: t('purpose:cards.ERP.badge'),
+      stats: t('purpose:cards.ERP.stats'),
     },
     {
       type: 'EMPLOYMENT',
-      title: 'Employment and Careers',
-      description:
-        'Discover employment opportunities, build your professional profile, identify your skills, connect with employers and find career opportunities.',
+      title: t('purpose:cards.EMPLOYMENT.title'),
+      description: t('purpose:cards.EMPLOYMENT.description'),
       icon: Briefcase,
       themeBorder: 'hover:border-emerald-500 hover:shadow-emerald-500/10',
       themeHover: 'group-hover:bg-emerald-50 group-hover:text-emerald-600',
       themeAccent: 'text-emerald-600',
       themeBg: 'bg-emerald-600',
-      btnLabel: 'Enter Employment Workspace',
-      badge: 'Talent Ecosystem',
-      stats: 'AI Job Matching & Skill Gap Analysis',
+      btnLabel: t('purpose:cards.EMPLOYMENT.btnLabel'),
+      badge: t('purpose:cards.EMPLOYMENT.badge'),
+      stats: t('purpose:cards.EMPLOYMENT.stats'),
     },
   ];
 
@@ -85,7 +85,10 @@ export const PurposeSelectionScreen: React.FC = () => {
     // Validate access permission
     if (!canAccessWorkspace(workspace)) {
       setDeniedMessage(
-        `Your user account (${user?.email}) is not currently assigned to the ${workspace} workspace. Please contact your administrator or request an enrollment elevation.`
+        t('purpose:accessDenied', {
+          email: user?.email || '',
+          workspace,
+        })
       );
       return;
     }
@@ -104,18 +107,26 @@ export const PurposeSelectionScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-900 to-teal-950 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-900 to-teal-950 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 relative">
+      <div className="absolute top-4 right-4 sm:top-6 sm:right-6">
+        <LanguageSelector variant="dark" />
+      </div>
+
       {/* Top Branding & Purpose Header */}
-      <div className="max-w-4xl mx-auto text-center mb-10">
+      <div className="max-w-4xl mx-auto text-center mb-10 pt-6 sm:pt-0">
         <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-teal-500/10 border border-teal-500/30 text-teal-400 text-xs font-bold uppercase tracking-wider mb-4">
           <Sparkles className="w-3.5 h-3.5" />
-          <span>Purpose-Based Workspace Selection</span>
+          <span>{t('purpose:badge')}</span>
         </div>
         <h1 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight leading-tight">
-          Welcome to <span className="text-transparent bg-clip-text bg-gradient-to-r from-teal-400 to-emerald-400">HEXORA</span>. What is your purpose for using our platform?
+          {t('purpose:headingPrefix')}{' '}
+          <span className="text-transparent bg-clip-text bg-gradient-to-r from-teal-400 to-emerald-400">
+            HEXORA
+          </span>
+          . {t('purpose:headingSuffix')}
         </h1>
         <p className="mt-4 text-base sm:text-lg text-slate-300 max-w-2xl mx-auto">
-          Choose the workspace that best matches what you want to accomplish. You will enter a dedicated environment designed for your needs.
+          {t('purpose:subtitle')}
         </p>
       </div>
 
@@ -123,7 +134,7 @@ export const PurposeSelectionScreen: React.FC = () => {
         <div className="max-w-3xl mx-auto w-full mb-8 p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-sm flex items-start space-x-3 shadow-lg">
           <ShieldAlert className="w-5 h-5 flex-shrink-0 mt-0.5 text-amber-400" />
           <div>
-            <p className="font-bold">Workspace Access Notice</p>
+            <p className="font-bold">{t('purpose:accessNoticeTitle')}</p>
             <p className="mt-0.5 text-xs text-amber-200/90">{deniedMessage}</p>
           </div>
         </div>
@@ -153,7 +164,7 @@ export const PurposeSelectionScreen: React.FC = () => {
                 </span>
                 {!hasAccess && (
                   <span className="text-[10px] font-semibold text-amber-600 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                    Requires Role
+                    {t('purpose:restrictedLabel')}
                   </span>
                 )}
                 {isSelected && (
@@ -205,7 +216,7 @@ export const PurposeSelectionScreen: React.FC = () => {
       <div className="max-w-2xl mx-auto text-center mt-12 text-xs text-slate-400 flex items-center justify-center space-x-2">
         <HelpCircle className="w-4 h-4 text-slate-500" />
         <span>
-          You can switch workspaces at any time from the top bar dropdown without having to log out.
+          {t('purpose:footerNote')}
         </span>
       </div>
     </div>

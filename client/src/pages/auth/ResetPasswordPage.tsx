@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { api } from '../../services/api';
+import { LanguageSelector } from '../../components/common/LanguageSelector';
 import {
   Lock,
   Eye,
@@ -14,6 +16,7 @@ import {
 export const ResetPasswordPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { t } = useTranslation(['auth', 'common']);
   const token = searchParams.get('token')?.trim() || '';
 
   const [newPassword, setNewPassword] = useState('');
@@ -63,26 +66,30 @@ export const ResetPasswordPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-teal-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-teal-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8 relative">
+      <div className="absolute top-4 right-4 sm:top-6 sm:right-6">
+        <LanguageSelector variant="dark" />
+      </div>
+
+      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center px-4">
         <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-tr from-teal-500 to-emerald-400 shadow-xl shadow-teal-500/20 mb-4">
           <span className="text-slate-950 font-black text-2xl tracking-tighter">H</span>
         </div>
-        <h2 className="text-3xl font-extrabold tracking-tight text-white">HEXORA</h2>
+        <h1 className="text-3xl font-extrabold tracking-tight text-white">{t('common:brand.name')}</h1>
         <p className="mt-1 text-sm font-medium text-teal-400">
-          Secure Account Recovery
+          {t('auth:reset.tagline')}
         </p>
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4">
         <div className="bg-white/95 backdrop-blur-md py-8 px-6 shadow-2xl rounded-2xl sm:px-10 border border-white/20">
           <div className="mb-6">
-            <h3 className="text-lg font-bold text-slate-900 flex items-center">
+            <h2 className="text-lg font-bold text-slate-900 flex items-center">
               <ShieldCheck className="w-5 h-5 mr-2 text-teal-600" />
-              Set a New Password
-            </h3>
+              {t('auth:reset.heading')}
+            </h2>
             <p className="text-xs text-slate-500 mt-1">
-              Choose a strong password for your centralized HEXORA account.
+              {t('auth:reset.subtitle')}
             </p>
           </div>
 
@@ -90,9 +97,9 @@ export const ResetPasswordPage: React.FC = () => {
             <div className="mb-4 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold flex items-start">
               <AlertCircle className="w-4 h-4 mr-2 text-amber-600 flex-shrink-0 mt-0.5" />
               <div>
-                <p>Missing reset token in URL.</p>
+                <p>{t('auth:reset.missingTokenTitle')}</p>
                 <p className="font-normal mt-1">
-                  Please use the exact link sent to your email or request a new reset link from the login page.
+                  {t('auth:reset.missingTokenDesc')}
                 </p>
               </div>
             </div>
@@ -112,7 +119,7 @@ export const ResetPasswordPage: React.FC = () => {
                 <div>
                   <p>{successMessage}</p>
                   <p className="font-normal mt-1 text-emerald-700">
-                    Redirecting you to Sign In...
+                    {t('auth:reset.redirecting')}
                   </p>
                 </div>
               </div>
@@ -120,14 +127,14 @@ export const ResetPasswordPage: React.FC = () => {
                 to="/login"
                 className="w-full flex justify-center items-center py-2.5 px-4 rounded-lg text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 transition-all"
               >
-                Go to Sign In
+                {t('auth:reset.goToLogin')}
               </Link>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                  New Password
+                  {t('auth:reset.newPassword')}
                 </label>
                 <div className="relative rounded-lg shadow-sm">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
@@ -155,7 +162,7 @@ export const ResetPasswordPage: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                  Confirm New Password
+                  {t('auth:reset.confirmPassword')}
                 </label>
                 <div className="relative rounded-lg shadow-sm">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
@@ -189,7 +196,7 @@ export const ResetPasswordPage: React.FC = () => {
                 {loading ? (
                   <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                 ) : (
-                  'Update Password'
+                  t('auth:reset.updateBtn')
                 )}
               </button>
             </form>
@@ -201,7 +208,7 @@ export const ResetPasswordPage: React.FC = () => {
               className="inline-flex items-center text-xs font-bold text-teal-600 hover:text-teal-700"
             >
               <ArrowLeft className="w-3.5 h-3.5 mr-1" />
-              Back to Sign In
+              {t('auth:reset.backToLogin')}
             </Link>
           </div>
         </div>
