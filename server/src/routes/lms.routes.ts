@@ -9,6 +9,7 @@ import {
   getLearnerDashboard,
   getCertificate,
   createCourse,
+  getAssessments,
 } from '../controllers/lms.controller';
 import { authenticate } from '../middleware/auth';
 import { requireWorkspace, requireRole } from '../middleware/rbac';
@@ -23,6 +24,7 @@ router.get('/certificate/:certNumber', getCertificate);
 
 // Protected Learner Actions
 router.get('/dashboard', authenticate, requireWorkspace('LMS'), getLearnerDashboard);
+router.get('/assessments', authenticate, requireWorkspace('LMS'), getAssessments);
 router.post('/enroll', authenticate, requireWorkspace('LMS'), enrollCourse);
 router.post('/lesson/:lessonId/progress', authenticate, requireWorkspace('LMS'), updateLessonProgress);
 router.post('/assessment/:assessmentId/submit', authenticate, requireWorkspace('LMS'), submitAssessment);

@@ -4,12 +4,15 @@ import { useAuth } from './context/AuthContext';
 
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
+import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { PurposeSelectionScreen } from './pages/purpose/PurposeSelectionScreen';
 import { AccessDenied } from './pages/shared/AccessDenied';
 import { NotFound } from './pages/shared/NotFound';
 import { ProfilePage } from './pages/shared/ProfilePage';
 import { ProtectedRoute } from './components/common/ProtectedRoute';
 import { WorkspaceLayout } from './components/common/WorkspaceLayout';
+import { getDefaultRouteForWorkspace } from './utils/roleRouting';
+import { WorkspaceType } from './types';
 
 // LMS Pages
 import { LearnerDashboard } from './pages/lms/LearnerDashboard';
@@ -44,6 +47,11 @@ import { SkillGapAnalysisPage } from './pages/employment/SkillGapAnalysisPage';
 import { EmployerPortal } from './pages/employment/EmployerPortal';
 import { AICareerAdvisor } from './pages/employment/AICareerAdvisor';
 
+const WorkspaceIndexRedirect: React.FC<{ workspace: WorkspaceType }> = ({ workspace }) => {
+  const { user } = useAuth();
+  return <Navigate to={getDefaultRouteForWorkspace(workspace, user)} replace />;
+};
+
 export const App: React.FC = () => {
   const { user, token, activeWorkspace } = useAuth();
 
@@ -52,6 +60,7 @@ export const App: React.FC = () => {
       {/* Public Authentication Routes */}
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/access-denied" element={<AccessDenied />} />
 
       {/* Purpose Selection Page */}
@@ -86,7 +95,7 @@ export const App: React.FC = () => {
         <Route path="certificate/:certNumber" element={<CertificateView />} />
         <Route path="ai-assistant" element={<AILearningAssistant />} />
         <Route path="trainer" element={<TrainerDashboard />} />
-        <Route index element={<Navigate to="dashboard" replace />} />
+        <Route index element={<WorkspaceIndexRedirect workspace="LMS" />} />
       </Route>
 
       {/* Cooperative ERP Workspace Routes */}
@@ -128,7 +137,7 @@ export const App: React.FC = () => {
         <Route path="skill-gap" element={<SkillGapAnalysisPage />} />
         <Route path="employer" element={<EmployerPortal />} />
         <Route path="ai-advisor" element={<AICareerAdvisor />} />
-        <Route index element={<Navigate to="dashboard" replace />} />
+        <Route index element={<WorkspaceIndexRedirect workspace="EMPLOYMENT" />} />
       </Route>
 
       {/* Profile & Shared */}
@@ -150,13 +159,7 @@ export const App: React.FC = () => {
           token && user ? (
             user.hasSelectedPurpose ? (
               <Navigate
-                to={
-                  activeWorkspace === 'ERP'
-                    ? '/erp/dashboard'
-                    : activeWorkspace === 'EMPLOYMENT'
-                    ? '/employment/dashboard'
-                    : '/lms/dashboard'
-                }
+                to={getDefaultRouteForWorkspace(activeWorkspace, user)}
                 replace
               />
             ) : (

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { WorkspaceType } from '../../types';
+import { getDefaultRouteForWorkspace } from '../../utils/roleRouting';
 import {
   GraduationCap,
   Building2,
@@ -93,14 +94,8 @@ export const PurposeSelectionScreen: React.FC = () => {
       setLoading(true);
       await selectWorkspace(workspace);
 
-      // Redirect into the designated workspace environment
-      if (workspace === 'LMS') {
-        navigate('/lms/dashboard');
-      } else if (workspace === 'ERP') {
-        navigate('/erp/dashboard');
-      } else {
-        navigate('/employment/dashboard');
-      }
+      // Redirect into the designated workspace and role-specific environment
+      navigate(getDefaultRouteForWorkspace(workspace, user));
     } catch (err: any) {
       setDeniedMessage(err.message || 'Failed to initialize workspace.');
     } finally {

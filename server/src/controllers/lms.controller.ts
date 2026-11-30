@@ -497,3 +497,45 @@ export const createCourse = async (req: AuthenticatedRequest, res: Response): Pr
     res.status(500).json({ error: error.message || 'Failed to create course.' });
   }
 };
+
+// 10. List All Available Course Assessments
+export const getAssessments = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const userId = req.user.id;
+
+    const assessments = await prisma.assessment.findMany({
+      where: {
+        course: {
+          status: 'PUBLISHED',
+        },
+      },
+      include: {
+        course: {
+          select: {
+            id: true,
+            title: true,
+            slug: true,
+            difficulty: true,
+            category: { select: { name: true, slug: true } },
+            enrollments: {
+              where: { userId },
+              select: { progressPercent: true, isCompleted: true },
+            },
+          },
+        },
+        _count: { select: { questions: true } },
+        submissions: {
+          where: { userId },
+          orderBy: { submittedAt: 'desc' },
+          take: 1,
+        },
+      },
+      orderBy: { course: { title: 'asc' } },
+    });
+
+    res.json(assessments);
+  } catch (error: any) {
+    console.error('getAssessments Error:', error);
+    res.status(500).json({ error: 'Failed to retrieve assessments.' });
+  }
+};

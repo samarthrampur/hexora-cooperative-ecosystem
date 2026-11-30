@@ -5,6 +5,7 @@ import {
   getMe,
   selectWorkspace,
   forgotPassword,
+  resetPassword,
   sendOtp,
   verifyOtp,
 } from '../controllers/auth.controller';
@@ -19,5 +20,6 @@ router.post('/login', login);
 router.get('/me', authenticate, getMe);
 router.post('/select-workspace', authenticate, selectWorkspace);
 router.post('/forgot-password', forgotPassword);
+router.post('/reset-password', resetPassword);
 
 export default router;

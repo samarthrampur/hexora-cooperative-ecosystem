@@ -478,8 +478,162 @@ export const selectWorkspace = async (req: AuthenticatedRequest, res: Response):
 };
 
 export const forgotPassword = async (req: Request, res: Response): Promise<void> => {
-  const { email } = req.body;
-  res.json({
-    message: `If an account with ${email} exists, a password reset link has been dispatched to your inbox.`,
-  });
+  try {
+    const { email } = req.body as { email?: string };
+    const normalizedEmail = email?.trim().toLowerCase() || '';
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!normalizedEmail || !emailRegex.test(normalizedEmail)) {
+      res.status(400).json({ error: 'Please enter a valid email address.' });
+      return;
+    }
+
+    const genericMessage =
+      'If an account with that email exists, a password reset link has been dispatched to your inbox.';
+
+    const user = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
+      select: { id: true, email: true, fullName: true },
+    });
+
+    if (!user) {
+      res.json({ message: genericMessage });
+      return;
+    }
+
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+    const expiresAt = new Date(Date.now() + 30 * 60 * 1000); // 30 minutes
+
+    await prisma.$transaction([
+      prisma.passwordResetToken.updateMany({
+        where: { userId: user.id, usedAt: null },
+        data: { usedAt: new Date() },
+      }),
+      prisma.passwordResetToken.create({
+        data: {
+          userId: user.id,
+          tokenHash,
+          expiresAt,
+        },
+      }),
+    ]);
+
+    const configuredClientUrls = (process.env.CLIENT_URL || 'http://localhost:5173')
+      .split(',')
+      .map((u) => u.trim().replace(/\/+$/, ''))
+      .filter(Boolean);
+    const requestOrigin = req.headers.origin?.replace(/\/+$/, '');
+    const baseClientUrl =
+      (requestOrigin && configuredClientUrls.includes(requestOrigin)
+        ? requestOrigin
+        : configuredClientUrls[0]) || 'http://localhost:5173';
+
+    const resetLink = `${baseClientUrl}/reset-password?token=${rawToken}`;
+
+    const apiKey = process.env.BREVO_API_KEY?.trim();
+    const senderEmail = (process.env.BREVO_SENDER_EMAIL || process.env.EMAIL_USER)?.trim();
+
+    if (apiKey && senderEmail) {
+      try {
+        const brevoRes = await fetch('https://api.brevo.com/v3/smtp/email', {
+          method: 'POST',
+          headers: {
+            accept: 'application/json',
+            'api-key': apiKey,
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify({
+            sender: { name: 'HEXORA Ecosystem', email: senderEmail },
+            to: [{ email: user.email, name: user.fullName }],
+            subject: 'Reset Your HEXORA Password',
+            htmlContent: `
+              <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px;">
+                <h2 style="color: #0f172a; margin-bottom: 8px;">Password Reset Request</h2>
+                <p style="color: #475569; font-size: 14px; line-height: 1.5;">
+                  Hello ${user.fullName}, we received a request to reset your HEXORA account password. Click the button below to choose a new password. This link expires in 30 minutes.
+                </p>
+                <div style="margin: 24px 0; text-align: center;">
+                  <a href="${resetLink}" style="display: inline-block; padding: 12px 24px; background-color: #0f172a; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 14px; border-radius: 8px;">
+                    Reset HEXORA Password
+                  </a>
+                </div>
+                <p style="color: #64748b; font-size: 12px; word-break: break-all;">
+                  Or copy and paste this link into your browser:<br />
+                  <a href="${resetLink}" style="color: #0d9488;">${resetLink}</a>
+                </p>
+                <p style="color: #94a3b8; font-size: 12px; margin-top: 16px;">
+                  If you did not request a password reset, you can safely ignore this email.
+                </p>
+              </div>
+            `,
+          }),
+        });
+
+        if (!brevoRes.ok) {
+          const errData: any = await brevoRes.json().catch(() => ({}));
+          console.error('Brevo password reset email failed:', errData.message || brevoRes.statusText);
+        }
+      } catch (mailErr) {
+        console.error('Brevo password reset dispatch error:', mailErr);
+      }
+    } else {
+      console.log(`[DEV PASSWORD RESET] ${user.email} -> ${resetLink}`);
+    }
+
+    res.json({ message: genericMessage });
+  } catch (error: any) {
+    console.error('Forgot Password Error:', error);
+    res.status(500).json({ error: 'Unable to process password reset request right now.' });
+  }
+};
+
+export const resetPassword = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { token, newPassword } = req.body as { token?: string; newPassword?: string };
+
+    if (!token || !token.trim()) {
+      res.status(400).json({ error: 'Reset token is required.' });
+      return;
+    }
+
+    if (!newPassword || newPassword.length < 6) {
+      res.status(400).json({ error: 'New password must be at least 6 characters long.' });
+      return;
+    }
+
+    const tokenHash = crypto.createHash('sha256').update(token.trim()).digest('hex');
+
+    const resetRecord = await prisma.passwordResetToken.findUnique({
+      where: { tokenHash },
+    });
+
+    if (!resetRecord || resetRecord.usedAt !== null || resetRecord.expiresAt <= new Date()) {
+      res.status(400).json({
+        error: 'This password reset link is invalid or has expired. Please request a new one.',
+      });
+      return;
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+    const now = new Date();
+
+    await prisma.$transaction([
+      prisma.user.update({
+        where: { id: resetRecord.userId },
+        data: { passwordHash },
+      }),
+      prisma.passwordResetToken.updateMany({
+        where: { userId: resetRecord.userId, usedAt: null },
+        data: { usedAt: now },
+      }),
+    ]);
+
+    res.json({
+      message: 'Your password has been reset successfully. You can now sign in with your new password.',
+    });
+  } catch (error: any) {
+    console.error('Reset Password Error:', error);
+    res.status(500).json({ error: 'Failed to reset password.' });
+  }
 };

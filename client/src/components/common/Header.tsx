@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { WorkspaceType } from '../../types';
+import { getDefaultRouteForWorkspace } from '../../utils/roleRouting';
 import {
   GraduationCap,
   Building2,
@@ -66,9 +67,7 @@ export const Header: React.FC = () => {
     setShowWorkspaceMenu(false);
     try {
       await selectWorkspace(ws);
-      if (ws === 'LMS') navigate('/lms/dashboard');
-      else if (ws === 'ERP') navigate('/erp/dashboard');
-      else navigate('/employment/dashboard');
+      navigate(getDefaultRouteForWorkspace(ws, user));
     } catch (err: any) {
       alert(err.message || 'Unable to switch workspace.');
     }

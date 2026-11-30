@@ -2,6 +2,8 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import path from 'path';
+import prisma from './prisma/client';
+import { seedDatabase } from './prisma/seed';
 
 import authRoutes from './routes/auth.routes';
 import lmsRoutes from './routes/lms.routes';
@@ -15,8 +17,54 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Middleware
-app.use(cors());
+// Configured origins for cloud deployment (Vercel, Netlify, Render, Railway, AWS, local)
+const allowedOrigins = [
+  'http://localhost:5173',
+  'http://localhost:3000',
+  'http://localhost:4173',
+  'http://127.0.0.1:5173',
+  'http://127.0.0.1:3000',
+  ...(process.env.CLIENT_URL ? process.env.CLIENT_URL.split(',').map((s) => s.trim()) : []),
+  ...(process.env.FRONTEND_URL ? process.env.FRONTEND_URL.split(',').map((s) => s.trim()) : []),
+  ...(process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(',').map((s) => s.trim()) : []),
+];
+
+// Production-ready CORS middleware
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      // Allow non-browser requests (e.g. mobile clients, IoT hardware terminals, cURL)
+      if (!origin) return callback(null, true);
+
+      // Check explicit allowed origins or wildcard
+      if (allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      // Automatically allow Vercel, Netlify, Render, and Cloudflare Pages deployments
+      if (
+        origin.endsWith('.vercel.app') ||
+        origin.endsWith('.netlify.app') ||
+        origin.endsWith('.onrender.com') ||
+        origin.endsWith('.pages.dev')
+      ) {
+        return callback(null, true);
+      }
+
+      // If in development or no specific CLIENT_URL constraint is set, permit origin
+      if (process.env.NODE_ENV !== 'production' || !process.env.CLIENT_URL) {
+        return callback(null, true);
+      }
+
+      callback(new Error(`CORS policy: Origin ${origin} not allowed.`));
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin'],
+    exposedHeaders: ['Content-Disposition'],
+  })
+);
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -49,7 +97,21 @@ app.use((err: any, _req: express.Request, res: express.Response, _next: express.
   });
 });
 
-app.listen(PORT, () => {
+// Auto-seed fresh cloud databases on startup
+const autoSeedIfNeeded = async () => {
+  try {
+    const userCount = await prisma.user.count();
+    if (userCount === 0) {
+      console.log('🌱 Fresh database detected on startup. Auto-seeding demo ecosystem...');
+      await seedDatabase();
+    }
+  } catch (err: any) {
+    console.warn('Database auto-seed check notice:', err.message);
+  }
+};
+
+app.listen(PORT, async () => {
   console.log(`🚀 HEXORA Unified Backend Server active on port ${PORT}`);
   console.log(`📡 Ready for LMS, ERP, Employment, AI, and Hardware Device requests.`);
+  await autoSeedIfNeeded();
 });

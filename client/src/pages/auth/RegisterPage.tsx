@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   RecaptchaVerifier,
@@ -95,9 +95,15 @@ export const RegisterPage: React.FC = () => {
       window.recaptchaVerifier = undefined;
     }
     if (recaptchaContainerRef.current) {
-      recaptchaContainerRef.current.innerHTML = '';
+      recaptchaContainerRef.current.replaceChildren();
     }
   };
+
+  useEffect(() => {
+    return () => {
+      resetRecaptcha();
+    };
+  }, []);
 
   const handleSendEmailOtp = async () => {
     setError(null);
@@ -161,7 +167,15 @@ export const RegisterPage: React.FC = () => {
       setPhoneOtpLoading(true);
       resetRecaptcha();
 
-      const verifier = new RecaptchaVerifier(firebaseAuth, 'recaptcha-container', {
+      const containerEl = recaptchaContainerRef.current;
+      if (!containerEl) {
+        throw new Error('reCAPTCHA container is not mounted.');
+      }
+
+      const mountNode = document.createElement('div');
+      containerEl.appendChild(mountNode);
+
+      const verifier = new RecaptchaVerifier(firebaseAuth, mountNode, {
         size: 'invisible',
       });
       window.recaptchaVerifier = verifier;

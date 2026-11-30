@@ -136,6 +136,30 @@ Now open **`http://localhost:5173`** in your browser.
 
 ---
 
+## ☁️ Cloud Deployment Configuration
+
+### Frontend Deployment (Vercel / Netlify / Cloudflare Pages)
+1. **Root Directory:** `client`
+2. **Build Command:** `npm run build`
+3. **Output Directory:** `dist`
+4. **Environment Variables:**
+   - `VITE_API_URL`: Your deployed backend URL (e.g., `https://hexora-backend.onrender.com`).
+   *Note: If `VITE_API_URL` is omitted, the frontend automatically falls back to `http://localhost:5000`.*
+
+### Backend Deployment (Render / Railway / AWS / Docker)
+1. **Root Directory:** `server`
+2. **Build Command:** `npm run build` *(executes `prisma generate && tsc`)*
+3. **Start Command:** `npm start` *(triggers `prestart` to run `prisma db push`, then runs `node dist/index.js`)*
+4. **Environment Variables:**
+   - `PORT`: (defaults to `5000` or provided by host)
+   - `DATABASE_URL`: `"file:./hexora.db"` (or PostgreSQL connection string)
+   - `CLIENT_URL`: Comma-separated allowed frontend origins (e.g. `https://hexora-client.vercel.app`)
+   - `JWT_SECRET`: Secure encryption key
+   - `GEMINI_API_KEY`: *(Optional)* For live Gemini AI processing
+   *Note: The backend automatically checks if the database is fresh on startup and self-seeds the demo ecosystem.*
+
+---
+
 ## 🔒 Security & Architecture Highlights
 - **Strict Data Isolation:** Multi-cooperative and multi-employer scoping ensures one organization cannot access another's financial or member records.
 - **RBAC Enforcement:** Permissions validated on Express middleware (`authenticate`, `requireWorkspace`, `requireRole`) and database constraints, not merely frontend UI visibility.

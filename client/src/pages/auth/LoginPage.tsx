@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { api } from '../../services/api';
+import { getDefaultRouteForWorkspace } from '../../utils/roleRouting';
 import { Eye, EyeOff, Lock, Mail, ArrowRight, ShieldCheck, CheckCircle2 } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
@@ -16,6 +18,8 @@ export const LoginPage: React.FC = () => {
   const [showForgotModal, setShowForgotModal] = useState(false);
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotMessage, setForgotMessage] = useState<string | null>(null);
+  const [forgotError, setForgotError] = useState<string | null>(null);
+  const [forgotLoading, setForgotLoading] = useState(false);
 
   // Quick Demo Accounts for seamless evaluator testing
   const demoAccounts = [
@@ -49,10 +53,8 @@ export const LoginPage: React.FC = () => {
       if (!user.hasSelectedPurpose) {
         navigate('/workspace-select');
       } else {
-        // Redirect to their saved active workspace
-        if (user.activeWorkspace === 'ERP') navigate('/erp/dashboard');
-        else if (user.activeWorkspace === 'EMPLOYMENT') navigate('/employment/dashboard');
-        else navigate('/lms/dashboard');
+        // Redirect to their saved active workspace and role-specific dashboard
+        navigate(getDefaultRouteForWorkspace(user.activeWorkspace, user));
       }
     } catch (err: any) {
       setError(err.message || 'Authentication failed. Please verify your credentials.');
@@ -61,14 +63,37 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const handleForgotSubmit = (e: React.FormEvent) => {
+  const handleForgotSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!forgotEmail) return;
-    setForgotMessage(`If an account with ${forgotEmail} exists, password reset instructions have been dispatched.`);
-    setTimeout(() => {
-      setShowForgotModal(false);
-      setForgotMessage(null);
-    }, 2500);
+    setForgotError(null);
+    setForgotMessage(null);
+
+    if (!forgotEmail.trim()) {
+      setForgotError('Please enter your registered email address.');
+      return;
+    }
+
+    try {
+      setForgotLoading(true);
+      const res = await api.post<{ message: string }>('/auth/forgot-password', {
+        email: forgotEmail.trim(),
+      });
+      setForgotMessage(
+        res.message ||
+          'If an account with that email exists, a password reset link has been dispatched to your inbox.'
+      );
+    } catch (err: any) {
+      setForgotError(err.message || 'Unable to send reset link. Please try again.');
+    } finally {
+      setForgotLoading(false);
+    }
+  };
+
+  const closeForgotModal = () => {
+    setShowForgotModal(false);
+    setForgotEmail('');
+    setForgotMessage(null);
+    setForgotError(null);
   };
 
   return (
@@ -226,10 +251,25 @@ export const LoginPage: React.FC = () => {
               Enter your registered email address and we'll send you a secure verification link.
             </p>
 
+            {forgotError && (
+              <div className="mb-3 p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-lg font-medium">
+                {forgotError}
+              </div>
+            )}
+
             {forgotMessage ? (
-              <div className="p-3 bg-teal-50 border border-teal-200 text-teal-800 text-xs rounded-lg flex items-center">
-                <CheckCircle2 className="w-4 h-4 mr-2 text-teal-600 flex-shrink-0" />
-                {forgotMessage}
+              <div className="space-y-4">
+                <div className="p-3 bg-teal-50 border border-teal-200 text-teal-800 text-xs rounded-lg flex items-start">
+                  <CheckCircle2 className="w-4 h-4 mr-2 text-teal-600 flex-shrink-0 mt-0.5" />
+                  <span>{forgotMessage}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={closeForgotModal}
+                  className="w-full py-2 text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 rounded-lg"
+                >
+                  Done
+                </button>
               </div>
             ) : (
               <form onSubmit={handleForgotSubmit} className="space-y-3">
@@ -239,21 +279,24 @@ export const LoginPage: React.FC = () => {
                   value={forgotEmail}
                   onChange={(e) => setForgotEmail(e.target.value)}
                   placeholder="name@example.org"
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  disabled={forgotLoading}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 disabled:bg-slate-100"
                 />
                 <div className="flex space-x-2 pt-2">
                   <button
                     type="button"
-                    onClick={() => setShowForgotModal(false)}
-                    className="flex-1 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg"
+                    onClick={closeForgotModal}
+                    disabled={forgotLoading}
+                    className="flex-1 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg disabled:opacity-50"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 py-2 text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 rounded-lg"
+                    disabled={forgotLoading}
+                    className="flex-1 py-2 text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 rounded-lg disabled:opacity-50"
                   >
-                    Send Link
+                    {forgotLoading ? 'Sending...' : 'Send Link'}
                   </button>
                 </div>
               </form>

@@ -52,6 +52,9 @@ model User {
   // Employment Relations
   candidateProfile  CandidateProfile?
   employerProfile   Employer?
+
+  // Security Relations
+  passwordResetTokens PasswordResetToken[]
 }
 
 model Role {
@@ -616,4 +619,17 @@ model OtpVerification {
   createdAt DateTime @default(now())
 
   @@unique([channel, contact])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
