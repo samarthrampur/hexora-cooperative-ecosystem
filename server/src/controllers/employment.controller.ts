@@ -563,6 +563,40 @@ export const updateApplicationStatus = async (req: AuthenticatedRequest, res: Re
     const applicationId = String(req.params.applicationId);
     const { status, employerNotes } = req.body;
 
+    const allowedStatuses = [
+      'APPLIED',
+      'UNDER_REVIEW',
+      'SHORTLISTED',
+      'INTERVIEW',
+      'OFFERED',
+      'SELECTED',
+      'REJECTED',
+    ];
+    if (!status || !allowedStatuses.includes(status)) {
+      res.status(400).json({ error: 'Invalid application status.' });
+      return;
+    }
+
+    const existingApp = await prisma.jobApplication.findUnique({
+      where: { id: applicationId },
+      include: {
+        jobPosting: {
+          include: { employer: true },
+        },
+      },
+    });
+
+    if (!existingApp) {
+      res.status(404).json({ error: 'Job application not found.' });
+      return;
+    }
+
+    const isSuperAdmin = req.user.userRoles?.some((ur: any) => ur.role.name === 'SUPER_ADMIN');
+    if (!isSuperAdmin && existingApp.jobPosting.employer.userId !== req.user.id) {
+      res.status(403).json({ error: 'Forbidden: You do not own this job posting.' });
+      return;
+    }
+
     const updated = await prisma.jobApplication.update({
       where: { id: applicationId },
       data: {
@@ -580,7 +614,7 @@ export const updateApplicationStatus = async (req: AuthenticatedRequest, res: Re
         userId: updated.candidateProfile.userId,
         title: `Application Status: ${status}`,
         message: `Your application status for "${updated.jobPosting.title}" has been updated to "${status}".`,
-        type: status === 'SELECTED' || status === 'SHORTLISTED' ? 'SUCCESS' : 'INFO',
+        type: ['SELECTED', 'SHORTLISTED', 'OFFERED'].includes(status) ? 'SUCCESS' : 'INFO',
         link: '/employment/my-applications',
       },
     });
@@ -588,5 +622,221 @@ export const updateApplicationStatus = async (req: AuthenticatedRequest, res: Re
     res.json(updated);
   } catch (error: any) {
     res.status(500).json({ error: 'Failed to update application status.' });
+  }
+};
+
+// 9. Role-Specific Job Seeker Overview (Phase 5)
+export const getSeekerOverview = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const userId = req.user.id;
+
+    let candidate = await prisma.candidateProfile.findUnique({
+      where: { userId },
+      include: {
+        candidateSkills: { include: { skill: true } },
+        applications: {
+          include: {
+            jobPosting: {
+              include: { employer: true },
+            },
+          },
+          orderBy: { appliedAt: 'desc' },
+        },
+      },
+    });
+
+    if (!candidate) {
+      candidate = await prisma.candidateProfile.create({
+        data: {
+          userId,
+          headline: 'Job Seeker',
+          experienceYears: 0,
+        },
+        include: {
+          candidateSkills: { include: { skill: true } },
+          applications: {
+            include: { jobPosting: { include: { employer: true } } },
+          },
+        },
+      });
+    }
+
+    const [availableJobs, certificatesCount] = await Promise.all([
+      prisma.jobPosting.findMany({
+        where: { status: 'ACTIVE' },
+        include: {
+          employer: true,
+          jobSkills: { include: { skill: true } },
+          _count: { select: { applications: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 8,
+      }),
+      prisma.certificate.count({ where: { userId } }),
+    ]);
+
+    const appliedJobIds = new Set(candidate.applications.map((a: any) => a.jobPostingId));
+    const candidateSkillIds = new Set(candidate.candidateSkills.map((cs: any) => cs.skillId));
+
+    const recommendedJobs = availableJobs
+      .map((job: any) => {
+        const requiredSkills = job.jobSkills || [];
+        let matchedCount = 0;
+        const matchingReasons: string[] = [];
+
+        requiredSkills.forEach((js: any) => {
+          if (candidateSkillIds.has(js.skillId)) matchedCount += 1;
+        });
+
+        const totalReq = requiredSkills.length;
+        const matchScore = totalReq > 0 ? Math.round((matchedCount / totalReq) * 100) : 75;
+
+        if (matchedCount > 0) {
+          matchingReasons.push(`Matches ${matchedCount} of ${totalReq} required skills`);
+        }
+
+        const verifiedMatches = candidate!.candidateSkills.filter(
+          (cs: any) => cs.isVerified && requiredSkills.some((rs: any) => rs.skillId === cs.skillId)
+        );
+        if (verifiedMatches.length > 0) {
+          matchingReasons.push(`${verifiedMatches.length} LMS-verified skill(s)`);
+        }
+
+        return {
+          ...job,
+          matchScore,
+          matchingReasons,
+          hasApplied: appliedJobIds.has(job.id),
+        };
+      })
+      .sort((a: any, b: any) => b.matchScore - a.matchScore);
+
+    const verifiedSkills = candidate.candidateSkills.filter((cs: any) => cs.isVerified).length;
+    const shortlistedOrInterview = candidate.applications.filter((a: any) =>
+      ['SHORTLISTED', 'INTERVIEW', 'OFFERED', 'SELECTED'].includes(a.status)
+    ).length;
+
+    // Calculate profile readiness percentage
+    let readinessScore = 20; // base account
+    if (candidate.headline) readinessScore += 20;
+    if (candidate.bio) readinessScore += 15;
+    if (candidate.currentCity) readinessScore += 15;
+    if (candidate.candidateSkills.length > 0) readinessScore += 15;
+    if (verifiedSkills > 0) readinessScore += 15;
+
+    res.json({
+      candidate,
+      stats: {
+        totalApplications: candidate.applications.length,
+        shortlistedOrInterview,
+        verifiedSkills,
+        totalSkills: candidate.candidateSkills.length,
+        activeJobsAvailable: availableJobs.length,
+        profileReadinessPercent: Math.min(readinessScore, 100),
+        certificatesCount,
+      },
+      recommendedJobs: recommendedJobs.slice(0, 6),
+      applications: candidate.applications,
+    });
+  } catch (error: any) {
+    console.error('getSeekerOverview Error:', error);
+    res.status(500).json({ error: 'Failed to fetch job seeker overview.' });
+  }
+};
+
+// 10. Role-Specific Employer Overview (Phase 5)
+export const getEmployerOverview = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const userId = req.user.id;
+
+    let employer = await prisma.employer.findUnique({
+      where: { userId },
+      include: {
+        jobPostings: {
+          include: {
+            _count: { select: { applications: true } },
+            jobSkills: { include: { skill: true } },
+          },
+          orderBy: { createdAt: 'desc' },
+        },
+      },
+    });
+
+    if (!employer) {
+      employer = await prisma.employer.create({
+        data: {
+          userId,
+          companyName: req.user.fullName
+            ? `${req.user.fullName}'s Enterprise`
+            : 'Registered Cooperative Enterprise',
+          industry: 'AGRICULTURE_AND_ALLIED',
+        },
+        include: {
+          jobPostings: {
+            include: {
+              _count: { select: { applications: true } },
+              jobSkills: { include: { skill: true } },
+            },
+          },
+        },
+      });
+    }
+
+    const applications = await prisma.jobApplication.findMany({
+      where: {
+        jobPosting: { employerId: employer.id },
+      },
+      include: {
+        jobPosting: { select: { id: true, title: true, location: true } },
+        candidateProfile: {
+          include: {
+            user: {
+              select: {
+                id: true,
+                fullName: true,
+                email: true,
+                phone: true,
+                certificates: {
+                  select: {
+                    id: true,
+                    certificateNumber: true,
+                    grade: true,
+                    course: { select: { title: true } },
+                  },
+                },
+              },
+            },
+            candidateSkills: {
+              include: { skill: true },
+            },
+          },
+        },
+      },
+      orderBy: { appliedAt: 'desc' },
+    });
+
+    const activeJobs = employer.jobPostings.filter((j: any) => j.status === 'ACTIVE').length;
+    const shortlistedCount = applications.filter((a: any) => a.status === 'SHORTLISTED').length;
+    const interviewCount = applications.filter((a: any) => a.status === 'INTERVIEW').length;
+    const offeredCount = applications.filter((a: any) =>
+      ['OFFERED', 'SELECTED'].includes(a.status)
+    ).length;
+
+    res.json({
+      employer,
+      stats: {
+        totalJobs: employer.jobPostings.length,
+        activeJobs,
+        totalApplicants: applications.length,
+        shortlistedCount,
+        interviewCount,
+        offeredCount,
+      },
+      jobs: employer.jobPostings,
+      applicants: applications,
+    });
+  } catch (error: any) {
+    console.error('getEmployerOverview Error:', error);
+    res.status(500).json({ error: 'Failed to fetch employer overview.' });
   }
 };

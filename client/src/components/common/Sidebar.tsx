@@ -58,18 +58,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
       : []),
   ];
 
+  const isCoopAdmin = hasRole('COOPERATIVE_ADMIN') || hasRole('SUPER_ADMIN');
+
   const erpLinks: NavLinkItem[] = [
     { to: '/erp/dashboard', label: t('sidebar.nav.erpOverview'), icon: LayoutDashboard },
-    { to: '/erp/members', label: t('sidebar.nav.memberDirectory'), icon: Users },
-    { to: '/erp/departments', label: t('sidebar.nav.orgHierarchy'), icon: Network },
     { to: '/erp/tasks', label: t('sidebar.nav.taskManagement'), icon: CheckSquare },
     { to: '/erp/attendance', label: t('sidebar.nav.attendance'), icon: Clock },
     { to: '/erp/meetings', label: t('sidebar.nav.meetings'), icon: Calendar },
-    { to: '/erp/financials', label: t('sidebar.nav.financials'), icon: DollarSign },
     { to: '/erp/documents', label: t('sidebar.nav.documents'), icon: FileText },
-    { to: '/erp/hardware', label: t('sidebar.nav.hardware'), icon: Cpu },
-    ...(hasRole('COOPERATIVE_ADMIN') || hasRole('SUPER_ADMIN')
-      ? [{ to: '/erp/assign-training', label: t('sidebar.nav.assignTraining'), icon: GraduationCap, isCrossModule: true }]
+    ...(isCoopAdmin
+      ? [
+          { to: '/erp/members', label: t('sidebar.nav.memberDirectory'), icon: Users },
+          { to: '/erp/departments', label: t('sidebar.nav.orgHierarchy'), icon: Network },
+          { to: '/erp/financials', label: t('sidebar.nav.financials'), icon: DollarSign },
+          { to: '/erp/hardware', label: t('sidebar.nav.hardware'), icon: Cpu },
+          { to: '/erp/assign-training', label: t('sidebar.nav.assignTraining'), icon: GraduationCap, isCrossModule: true },
+        ]
       : []),
   ];
 

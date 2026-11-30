@@ -93,10 +93,10 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header className="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-sm">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-16 gap-2">
+      <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8">
+        <div className="flex justify-between items-center h-16 gap-2 min-w-0">
           {/* Left: Mobile Drawer Toggle + Brand Logo & Name */}
-          <div className="flex items-center space-x-2 sm:space-x-3 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 overflow-hidden">
             {onToggleMobileMenu && (
               <button
                 type="button"
@@ -104,7 +104,7 @@ export const Header: React.FC<HeaderProps> = ({
                 aria-label={isMobileMenuOpen ? t('header.closeMenu') : t('header.openMenu')}
                 aria-expanded={isMobileMenuOpen}
                 aria-controls="mobile-workspace-sidebar"
-                className="md:hidden p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+                className="md:hidden shrink-0 p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
               >
                 {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
@@ -112,50 +112,52 @@ export const Header: React.FC<HeaderProps> = ({
 
             <Link
               to="/"
-              className="flex items-center space-x-2 group focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 rounded-lg"
+              className="flex items-center space-x-2 group min-w-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 rounded-lg"
             >
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-slate-900 via-blue-900 to-teal-600 flex items-center justify-center shadow-md shadow-teal-500/10 group-hover:scale-105 transition-transform flex-shrink-0">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-slate-900 via-blue-900 to-teal-600 flex items-center justify-center shadow-md shadow-teal-500/10 group-hover:scale-105 transition-transform shrink-0">
                 <span className="text-white font-black text-lg sm:text-xl tracking-wider">H</span>
               </div>
               <div className="flex flex-col min-w-0">
-                <span className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 leading-none">
+                <span className="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 leading-none truncate">
                   {t('brand.name')}
                 </span>
-                <span className="text-[10px] uppercase font-bold tracking-widest text-teal-600 truncate">
+                <span className="hidden sm:block text-[10px] uppercase font-bold tracking-widest text-teal-600 truncate mt-0.5">
                   {t('brand.subtitle')}
                 </span>
               </div>
             </Link>
 
             {/* Active Workspace Pill */}
-            <div className="hidden lg:flex items-center ml-4">
+            <div className="hidden lg:flex items-center ml-4 shrink-0">
               <div
                 className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${currentWsConfig.badgeBg} ${currentWsConfig.badgeText}`}
               >
-                <currentWsConfig.icon className="w-3.5 h-3.5 mr-1.5" />
-                <span>{currentWsConfig.label}</span>
+                <currentWsConfig.icon className="w-3.5 h-3.5 mr-1.5 shrink-0" />
+                <span className="truncate max-w-[180px]">{currentWsConfig.label}</span>
               </div>
             </div>
           </div>
 
           {/* Right Header Utilities */}
-          <div className="flex items-center space-x-1.5 sm:space-x-2.5 flex-shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             {/* Language Switcher */}
             <LanguageSelector variant="light" />
 
             {/* Instant Workspace Switcher Dropdown */}
-            <div className="relative">
+            <div className="relative shrink-0">
               <button
                 type="button"
                 onClick={() => setShowWorkspaceMenu(!showWorkspaceMenu)}
                 aria-expanded={showWorkspaceMenu}
                 aria-haspopup="menu"
                 aria-label={t('header.switchWorkspace')}
-                className="inline-flex items-center space-x-1.5 sm:space-x-2 px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+                className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
               >
-                <Layers className="w-4 h-4 text-slate-600" />
-                <span className="hidden sm:inline">{t('header.switchWorkspace')}</span>
-                <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
+                <Layers className="w-4 h-4 text-slate-600 shrink-0" />
+                <span className="hidden sm:inline max-w-[96px] md:max-w-none truncate">
+                  {t('header.switchWorkspace')}
+                </span>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
               </button>
 
               {showWorkspaceMenu && (
@@ -223,7 +225,7 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
 
             {/* Notifications Dropdown */}
-            <div className="relative">
+            <div className="relative shrink-0">
               <button
                 type="button"
                 onClick={() => setShowNotifications(!showNotifications)}
@@ -232,8 +234,10 @@ export const Header: React.FC<HeaderProps> = ({
                 className="relative p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
                 title={t('header.notifications')}
               >
-                <Bell className="w-5 h-5" />
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-teal-500 rounded-full ring-2 ring-white"></span>
+                <span className="relative inline-flex">
+                  <Bell className="w-5 h-5" />
+                  <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-teal-500 rounded-full ring-2 ring-white" />
+                </span>
               </button>
 
               {showNotifications && (
@@ -261,16 +265,16 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
 
             {/* User Profile Menu */}
-            <div className="relative">
+            <div className="relative shrink-0">
               <button
                 type="button"
                 onClick={() => setShowUserMenu(!showUserMenu)}
                 aria-expanded={showUserMenu}
                 aria-haspopup="menu"
                 aria-label={t('header.profileSecurity')}
-                className="flex items-center space-x-2 p-1.5 rounded-lg hover:bg-slate-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+                className="flex items-center space-x-1.5 sm:space-x-2 p-1 sm:p-1.5 rounded-lg hover:bg-slate-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
               >
-                <div className="w-8 h-8 rounded-full bg-slate-900 text-teal-400 font-bold flex items-center justify-center text-xs shadow-inner">
+                <div className="w-8 h-8 rounded-full bg-slate-900 text-teal-400 font-bold flex items-center justify-center text-xs shadow-inner shrink-0">
                   {user?.fullName?.charAt(0) || 'U'}
                 </div>
                 <div className="hidden md:flex flex-col text-left">

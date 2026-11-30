@@ -27,10 +27,10 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   const isDark = variant === 'dark';
 
   return (
-    <div className={`inline-flex items-center relative ${className}`}>
+    <div className={`inline-flex items-center relative shrink-0 ${className}`}>
       <Globe
         aria-hidden="true"
-        className={`w-3.5 h-3.5 absolute left-2.5 pointer-events-none ${
+        className={`w-3.5 h-3.5 absolute left-2 pointer-events-none ${
           isDark ? 'text-teal-300' : 'text-slate-500'
         }`}
       />
@@ -38,7 +38,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
         aria-label={t('header.language')}
         value={currentLang}
         onChange={handleChange}
-        className={`pl-8 pr-6 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 ${
+        className={`pl-7 pr-5 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer max-w-[92px] sm:max-w-none truncate focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 ${
           isDark
             ? 'bg-slate-800/90 text-white border-slate-700 hover:bg-slate-800'
             : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'

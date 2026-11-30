@@ -301,6 +301,8 @@ model Cooperative {
   documents          Document[]
   hardwareDevices    HardwareDevice[]
   trainingAssignments CooperativeTrainingAssignment[]
+  loans              CooperativeLoan[]
+  memberLedgerEntries MemberLedgerEntry[]
 }
 
 model Member {
@@ -311,8 +313,10 @@ model Member {
   designation      String             @default("Member")
   departmentId     String?
   joinDate         DateTime           @default(now())
-  status           String             @default("ACTIVE") // ACTIVE, INACTIVE, SUSPENDED
+  status           String             @default("ACTIVE") // ACTIVE, INACTIVE, SUSPENDED, PENDING
   emergencyContact String?
+  shareCapital     Float              @default(10000)
+  savingsBalance   Float              @default(25000)
 
   cooperative      Cooperative        @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
   user             User               @relation("UserMemberships", fields: [userId], references: [id], onDelete: Cascade)
@@ -320,6 +324,8 @@ model Member {
   assignedTasks    Task[]             @relation("AssignedMemberTasks")
   attendanceLogs   AttendanceRecord[]
   trainingAssignments CooperativeTrainingAssignment[]
+  loans            CooperativeLoan[]
+  ledgerEntries    MemberLedgerEntry[]
 
   @@unique([cooperativeId, userId])
 }
@@ -632,4 +638,45 @@ model PasswordResetToken {
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+model CooperativeLoan {
+  id                 String      @id @default(uuid())
+  cooperativeId      String
+  memberId           String
+  purpose            String
+  principalAmount    Float
+  interestRate       Float       @default(8.5)
+  tenureMonths       Int         @default(12)
+  monthlyEmi         Float
+  outstandingBalance Float
+  nextEmiDate        DateTime?
+  status             String      @default("PENDING") // PENDING, APPROVED, REJECTED, CLOSED
+  reviewedByUserId   String?
+  reviewNotes        String?
+  appliedAt          DateTime    @default(now())
+  reviewedAt         DateTime?
+
+  cooperative        Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  member             Member      @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@index([cooperativeId, status])
+  @@index([memberId])
+}
+
+model MemberLedgerEntry {
+  id              String      @id @default(uuid())
+  cooperativeId   String
+  memberId        String
+  type            String      // SHARE_DEPOSIT, SAVINGS_DEPOSIT, SAVINGS_WITHDRAWAL, LOAN_DISBURSEMENT, EMI_REPAYMENT
+  amount          Float
+  balanceAfter    Float
+  description     String
+  referenceNumber String?
+  recordedAt      DateTime    @default(now())
+
+  cooperative     Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  member          Member      @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@index([memberId, recordedAt])
 }

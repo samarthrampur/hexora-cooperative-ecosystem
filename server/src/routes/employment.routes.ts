@@ -11,6 +11,8 @@ import {
   getEmployerDashboard,
   createJobPosting,
   updateApplicationStatus,
+  getSeekerOverview,
+  getEmployerOverview,
 } from '../controllers/employment.controller';
 import { authenticate } from '../middleware/auth';
 import { requireWorkspace, requireRole } from '../middleware/rbac';
@@ -21,6 +23,7 @@ router.use(authenticate, requireWorkspace('EMPLOYMENT'));
 
 // Candidate & Discovery
 router.get('/dashboard', getEmploymentDashboard);
+router.get('/seeker/overview', getSeekerOverview);
 router.get('/profile', getCandidateProfile);
 router.put('/profile', updateCandidateProfile);
 router.get('/jobs', getJobs);
@@ -31,6 +34,7 @@ router.get('/skill-gap', getSkillGapAnalysis);
 
 // Employer Portal
 router.get('/employer/dashboard', requireRole(['EMPLOYER', 'SUPER_ADMIN']), getEmployerDashboard);
+router.get('/employer/overview', requireRole(['EMPLOYER', 'SUPER_ADMIN']), getEmployerOverview);
 router.post('/employer/job', requireRole(['EMPLOYER', 'SUPER_ADMIN']), createJobPosting);
 router.patch('/employer/application/:applicationId/status', requireRole(['EMPLOYER', 'SUPER_ADMIN']), updateApplicationStatus);
 

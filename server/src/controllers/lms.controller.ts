@@ -539,3 +539,272 @@ export const getAssessments = async (req: AuthenticatedRequest, res: Response): 
     res.status(500).json({ error: 'Failed to retrieve assessments.' });
   }
 };
+
+// 11. Role-Specific Learner Overview (Phase 5)
+export const getLearnerOverview = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const userId = req.user.id;
+
+    const enrollments = await prisma.courseEnrollment.findMany({
+      where: { userId },
+      include: {
+        course: {
+          include: {
+            category: true,
+            instructor: { select: { fullName: true } },
+            lessons: {
+              orderBy: { orderIndex: 'asc' },
+              include: {
+                progresses: {
+                  where: { userId },
+                  select: { isCompleted: true },
+                },
+              },
+            },
+            assessments: {
+              include: {
+                submissions: {
+                  where: { userId },
+                  orderBy: { score: 'desc' },
+                  take: 1,
+                },
+              },
+            },
+            courseSkills: { include: { skill: true } },
+          },
+        },
+      },
+      orderBy: { enrolledAt: 'desc' },
+    });
+
+    const certificates = await prisma.certificate.findMany({
+      where: { userId },
+      include: {
+        course: {
+          select: { id: true, title: true, slug: true },
+        },
+      },
+      orderBy: { issuedAt: 'desc' },
+    });
+
+    const candidateProfile = await prisma.candidateProfile.findUnique({
+      where: { userId },
+      include: {
+        candidateSkills: {
+          where: { isVerified: true },
+          include: { skill: true },
+        },
+      },
+    });
+
+    let lessonsCompleted = 0;
+    let totalLessonsInEnrolled = 0;
+
+    const enrichedEnrollments = enrollments.map((enr: any) => {
+      const lessons = enr.course?.lessons || [];
+      totalLessonsInEnrolled += lessons.length;
+      const completedInCourse = lessons.filter(
+        (l: any) => l.progresses?.some((p: any) => p.isCompleted)
+      ).length;
+      lessonsCompleted += completedInCourse;
+      const nextLesson = lessons.find(
+        (l: any) => !l.progresses?.some((p: any) => p.isCompleted)
+      ) || lessons[0] || null;
+
+      return {
+        id: enr.id,
+        courseId: enr.courseId,
+        progressPercent: enr.progressPercent,
+        isCompleted: enr.isCompleted,
+        enrolledAt: enr.enrolledAt,
+        course: {
+          id: enr.course.id,
+          title: enr.course.title,
+          slug: enr.course.slug,
+          description: enr.course.description,
+          difficulty: enr.course.difficulty,
+          durationHours: enr.course.durationHours,
+          category: enr.course.category,
+          instructor: enr.course.instructor,
+          lessonsCount: lessons.length,
+          completedLessonsCount: completedInCourse,
+        },
+        nextLesson: nextLesson
+          ? {
+              id: nextLesson.id,
+              title: nextLesson.title,
+              orderIndex: nextLesson.orderIndex,
+              durationMinutes: nextLesson.durationMinutes,
+            }
+          : null,
+      };
+    });
+
+    const ongoingCourses = enrichedEnrollments.filter((e: any) => !e.isCompleted);
+    const completedCourses = enrichedEnrollments.filter((e: any) => e.isCompleted);
+
+    const upcomingAssessments = enrollments.flatMap((enr: any) =>
+      (enr.course?.assessments || []).map((a: any) => {
+        const bestSub = a.submissions?.[0];
+        return {
+          id: a.id,
+          title: a.title,
+          courseId: enr.course.id,
+          courseTitle: enr.course.title,
+          passingScore: a.passingScore,
+          timeLimitMinutes: a.timeLimitMinutes,
+          passed: bestSub?.passed ?? false,
+          bestScore: bestSub?.score ?? null,
+        };
+      })
+    );
+
+    const assessmentsPassed = upcomingAssessments.filter((a: any) => a.passed).length;
+
+    const enrolledCourseIds = enrollments.map((e: any) => e.courseId);
+    const recommendedCourses = await prisma.course.findMany({
+      where: {
+        id: { notIn: enrolledCourseIds },
+        status: 'PUBLISHED',
+      },
+      take: 4,
+      include: {
+        category: true,
+        courseSkills: { include: { skill: true } },
+        _count: { select: { lessons: true } },
+      },
+    });
+
+    res.json({
+      stats: {
+        totalEnrolled: enrollments.length,
+        ongoingCount: ongoingCourses.length,
+        completedCount: completedCourses.length,
+        lessonsCompleted,
+        totalLessonsInEnrolled,
+        assessmentsPassed,
+        certificatesEarned: certificates.length,
+      },
+      continueLearning: ongoingCourses,
+      completedCourses,
+      upcomingAssessments,
+      certificates,
+      verifiedSkills: candidateProfile?.candidateSkills || [],
+      recommendedCourses,
+    });
+  } catch (error: any) {
+    console.error('getLearnerOverview Error:', error);
+    res.status(500).json({ error: 'Failed to fetch learner overview.' });
+  }
+};
+
+// 12. Role-Specific Trainer Overview (Phase 5)
+export const getTrainerOverview = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const userId = req.user.id;
+    const isAdmin = req.user.userRoles?.some((ur: any) =>
+      ['SUPER_ADMIN', 'COOPERATIVE_ADMIN'].includes(ur.role.name)
+    );
+
+    let courses = await prisma.course.findMany({
+      where: isAdmin ? {} : { instructorId: userId },
+      include: {
+        category: true,
+        enrollments: {
+          include: {
+            user: { select: { id: true, fullName: true, email: true } },
+          },
+        },
+        assessments: {
+          include: {
+            submissions: {
+              include: {
+                user: { select: { id: true, fullName: true, email: true } },
+              },
+              orderBy: { submittedAt: 'desc' },
+            },
+          },
+        },
+        _count: { select: { lessons: true, enrollments: true, assessments: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    // Fallback to all published courses if trainer hasn't authored one yet? No, keep strict empty state if none authored!
+    let totalEnrollments = 0;
+    let completionSum = 0;
+    let totalSubmissions = 0;
+    let passedSubmissions = 0;
+
+    const recentSubmissions: any[] = [];
+
+    const courseMetrics = courses.map((course: any) => {
+      const enrs = course.enrollments || [];
+      totalEnrollments += enrs.length;
+      const courseCompletionAvg =
+        enrs.length > 0
+          ? Math.round(
+              enrs.reduce((sum: number, e: any) => sum + (e.progressPercent || 0), 0) / enrs.length
+            )
+          : 0;
+      completionSum += enrs.reduce((sum: number, e: any) => sum + (e.progressPercent || 0), 0);
+
+      let courseSubs = 0;
+      let coursePassed = 0;
+      (course.assessments || []).forEach((a: any) => {
+        (a.submissions || []).forEach((sub: any) => {
+          courseSubs += 1;
+          totalSubmissions += 1;
+          if (sub.passed) {
+            coursePassed += 1;
+            passedSubmissions += 1;
+          }
+          recentSubmissions.push({
+            id: sub.id,
+            learnerName: sub.user?.fullName || 'Learner',
+            learnerEmail: sub.user?.email || '',
+            courseTitle: course.title,
+            assessmentTitle: a.title,
+            score: sub.score,
+            passed: sub.passed,
+            submittedAt: sub.submittedAt,
+          });
+        });
+      });
+
+      return {
+        id: course.id,
+        title: course.title,
+        slug: course.slug,
+        difficulty: course.difficulty,
+        status: course.status,
+        categoryName: course.category?.name || 'General',
+        lessonsCount: course._count?.lessons || 0,
+        enrolledCount: enrs.length,
+        avgCompletionRate: courseCompletionAvg,
+        assessmentPassRate: courseSubs > 0 ? Math.round((coursePassed / courseSubs) * 100) : 0,
+        submissionsCount: courseSubs,
+      };
+    });
+
+    recentSubmissions.sort(
+      (a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()
+    );
+
+    res.json({
+      stats: {
+        activeCourses: courses.length,
+        enrolledLearners: totalEnrollments,
+        avgCompletionRate: totalEnrollments > 0 ? Math.round(completionSum / totalEnrollments) : 0,
+        assessmentPassRate:
+          totalSubmissions > 0 ? Math.round((passedSubmissions / totalSubmissions) * 100) : 0,
+        totalSubmissions,
+      },
+      courses: courseMetrics,
+      recentSubmissions: recentSubmissions.slice(0, 10),
+    });
+  } catch (error: any) {
+    console.error('getTrainerOverview Error:', error);
+    res.status(500).json({ error: 'Failed to fetch trainer overview.' });
+  }
+};
