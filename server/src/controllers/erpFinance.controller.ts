@@ -708,6 +708,9 @@ export const createInvoice = async (req: AuthenticatedRequest, res: Response): P
       const party = await tx.financeParty.findFirst({ where: { id: String(partyId), cooperativeId: coopId } });
       if (!party) throw new FinanceDomainError('Party not found in this organization.', 404);
 
+      const glAcc = await tx.chartOfAccount.findFirst({ where: { id: String(accountId), cooperativeId: coopId, isActive: true } });
+      if (!glAcc) throw new FinanceDomainError('GL account not found or inactive in this organization.', 400);
+
       const invDate = invoiceDate ? new Date(invoiceDate) : new Date();
       const lines = isPayable
         ? [
@@ -916,6 +919,12 @@ export const createBankAccount = async (req: AuthenticatedRequest, res: Response
       return;
     }
 
+    const glAcc = await prisma.chartOfAccount.findFirst({ where: { id: String(glAccountId), cooperativeId: coopId, isActive: true } });
+    if (!glAcc) {
+      res.status(400).json({ error: 'GL account not found in this organization.' });
+      return;
+    }
+
     const created = await prisma.bankAccount.create({
       data: {
         cooperativeId: coopId,
@@ -1013,6 +1022,15 @@ export const createBudget = async (req: AuthenticatedRequest, res: Response): Pr
     const { financialYearId, accountId, departmentId, branchId, name, plannedAmount } = req.body;
     if (!financialYearId || !accountId || !name?.trim() || toPaise(plannedAmount) <= 0) {
       res.status(400).json({ error: 'financialYearId, accountId, name, and positive plannedAmount are required.' });
+      return;
+    }
+
+    const [fy, acc] = await Promise.all([
+      prisma.financialYear.findFirst({ where: { id: String(financialYearId), cooperativeId: coopId } }),
+      prisma.chartOfAccount.findFirst({ where: { id: String(accountId), cooperativeId: coopId } }),
+    ]);
+    if (!fy || !acc) {
+      res.status(400).json({ error: 'Financial year or GL account not found in this organization.' });
       return;
     }
 

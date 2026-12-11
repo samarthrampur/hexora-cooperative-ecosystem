@@ -270,8 +270,15 @@ export const createTask = async (req: AuthenticatedRequest, res: Response): Prom
 
 export const updateTaskStatus = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
+    const coopId = await getUserCooperativeId(req.user);
     const taskId = String(req.params.taskId);
     const { status } = req.body;
+
+    const existing = await prisma.task.findFirst({ where: { id: taskId, cooperativeId: coopId } });
+    if (!existing) {
+      res.status(404).json({ error: 'Task not found in your cooperative.' });
+      return;
+    }
 
     const updated = await prisma.task.update({
       where: { id: taskId },
@@ -1022,6 +1029,12 @@ export const reviewLoanApplication = async (req: AuthenticatedRequest, res: Resp
       return;
     }
 
+    const coopId = await getUserCooperativeId(req.user);
+    if (loan.cooperativeId !== coopId) {
+      res.status(403).json({ error: 'Forbidden: Cross-organization loan review is not permitted.' });
+      return;
+    }
+
     if (loan.status !== 'PENDING') {
       res.status(400).json({ error: `Loan application is already ${loan.status}.` });
       return;
@@ -1106,11 +1119,18 @@ export const reviewLoanApplication = async (req: AuthenticatedRequest, res: Resp
 // 19. Admin Review Member Status (Approve / Suspend) (Phase 6)
 export const reviewMemberStatus = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
+    const coopId = await getUserCooperativeId(req.user);
     const memberId = String(req.params.memberId);
     const { status } = req.body as { status?: 'ACTIVE' | 'SUSPENDED' };
 
     if (!status || !['ACTIVE', 'SUSPENDED'].includes(status)) {
       res.status(400).json({ error: 'Status must be ACTIVE or SUSPENDED.' });
+      return;
+    }
+
+    const existing = await prisma.member.findFirst({ where: { id: memberId, cooperativeId: coopId } });
+    if (!existing) {
+      res.status(404).json({ error: 'Member not found in your cooperative.' });
       return;
     }
 

@@ -6,6 +6,7 @@ import { resolveAuthorizedCooperativeId } from '../services/erpPermission.servic
 import { recordAuditLog } from '../services/audit.service';
 import { createAndOptionallyPostJournalEntry, fromPaise, toPaise } from '../services/finance.service';
 import { computeAvailableQty4, fromQty4, processStockMovement, toQty4 } from '../services/inventory.service';
+import { withSerializableRetry } from '../utils/prismaRetry';
 
 const getCoopId = async (req: AuthenticatedRequest): Promise<string> => {
   if ((req as any).cooperativeId) return (req as any).cooperativeId;
@@ -337,16 +338,35 @@ export const confirmSalesOrder = async (req: AuthenticatedRequest, res: Response
     const coopId = await getCoopId(req);
     const id = String(req.params.id);
 
-    const confirmed = await prisma.$transaction(
-      async (tx) => {
-        const so = await tx.salesOrder.findFirst({
-          where: { id, cooperativeId: coopId },
-          include: { lines: true },
-        });
-        if (!so) throw Object.assign(new Error('Sales order not found.'), { status: 404 });
-        if (so.status !== 'DRAFT' && so.status !== 'SUBMITTED' && so.status !== 'APPROVED') {
-          throw Object.assign(new Error(`Sales order is already ${so.status}.`), { status: 400 });
-        }
+    const confirmed = await withSerializableRetry(() =>
+      prisma.$transaction(
+        async (tx) => {
+          const so = await tx.salesOrder.findFirst({
+            where: { id, cooperativeId: coopId },
+            include: { lines: true },
+          });
+          if (!so) throw Object.assign(new Error('Sales order not found.'), { status: 404 });
+          if (so.status !== 'DRAFT' && so.status !== 'SUBMITTED' && so.status !== 'APPROVED') {
+            throw Object.assign(new Error(`Sales order is already ${so.status}.`), { status: 400 });
+          }
+
+          const customer = await tx.financeParty.findFirst({ where: { id: so.partyId, cooperativeId: coopId } });
+          if (customer) {
+            if (customer.creditStatus === 'BLOCKED' || customer.creditStatus === 'ON_HOLD') {
+              throw Object.assign(new Error(`Customer credit status is ${customer.creditStatus}. Order confirmation blocked.`), { status: 400 });
+            }
+            const limitPaise = toPaise(customer.creditLimit);
+            if (limitPaise > 0) {
+              const openAr = await tx.financeInvoice.findMany({
+                where: { cooperativeId: coopId, partyId: customer.id, invoiceType: 'RECEIVABLE', status: { notIn: ['PAID', 'VOID'] } },
+                select: { totalAmount: true, paidAmount: true },
+              });
+              const openArPaise = openAr.reduce((s, inv) => s + (toPaise(inv.totalAmount) - toPaise(inv.paidAmount)), 0);
+              if (openArPaise + toPaise(so.totalAmount) > limitPaise) {
+                throw Object.assign(new Error('Customer credit limit exceeded. Increase credit limit or settle open receivables.'), { status: 400 });
+              }
+            }
+          }
 
         for (const line of so.lines) {
           const req4 = toQty4(line.orderedQty);
@@ -397,11 +417,66 @@ export const confirmSalesOrder = async (req: AuthenticatedRequest, res: Response
         });
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }
+      )
     );
 
     res.json(confirmed);
   } catch (err: any) {
     handleError(res, err, 'Failed to confirm sales order.');
+  }
+};
+
+export const cancelSalesOrder = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const coopId = await getCoopId(req);
+    const id = String(req.params.id);
+
+    const cancelled = await prisma.$transaction(async (tx) => {
+      const so = await tx.salesOrder.findFirst({
+        where: { id, cooperativeId: coopId },
+        include: { lines: true },
+      });
+      if (!so) throw Object.assign(new Error('Sales order not found.'), { status: 404 });
+      if (['FULFILLED', 'CLOSED', 'CANCELLED'].includes(so.status)) {
+        throw Object.assign(new Error(`Cannot cancel sales order in ${so.status} status.`), { status: 400 });
+      }
+
+      for (const line of so.lines) {
+        if (line.reservationId) {
+          const resv = await tx.stockReservation.findUnique({ where: { id: line.reservationId } });
+          if (resv && (resv.status === 'ACTIVE' || resv.status === 'PARTIAL')) {
+            const rel4 = toQty4(resv.quantity) - toQty4(resv.releasedQty) - toQty4(resv.fulfilledQty);
+            if (rel4 > 0) {
+              const bal = await tx.inventoryBalance.findUnique({
+                where: {
+                  cooperativeId_productId_warehouseId: {
+                    cooperativeId: coopId,
+                    productId: line.productId,
+                    warehouseId: so.warehouseId,
+                  },
+                },
+              });
+              if (bal) {
+                await tx.inventoryBalance.update({
+                  where: { id: bal.id },
+                  data: { reservedQty: new Prisma.Decimal(fromQty4(Math.max(0, toQty4(bal.reservedQty) - rel4))) },
+                });
+              }
+              await tx.stockReservation.update({
+                where: { id: resv.id },
+                data: { releasedQty: new Prisma.Decimal(fromQty4(toQty4(resv.releasedQty) + rel4)), status: 'RELEASED' },
+              });
+            }
+          }
+        }
+      }
+
+      return tx.salesOrder.update({ where: { id: so.id }, data: { status: 'CANCELLED' } });
+    });
+
+    res.json(cancelled);
+  } catch (err: any) {
+    handleError(res, err, 'Failed to cancel sales order.');
   }
 };
 
@@ -615,8 +690,25 @@ export const createAndProcessCustomerReturn = async (req: AuthenticatedRequest, 
     }
 
     const rma = await prisma.$transaction(async (tx) => {
-      const so = await tx.salesOrder.findFirst({ where: { id: String(salesOrderId), cooperativeId: coopId } });
+      const so = await tx.salesOrder.findFirst({
+        where: { id: String(salesOrderId), cooperativeId: coopId },
+        include: { lines: true },
+      });
       if (!so) throw Object.assign(new Error('Sales order not found.'), { status: 404 });
+
+      const delivered4 = so.lines
+        .filter((l) => l.productId === String(productId))
+        .reduce((s, l) => s + toQty4(l.deliveredQty), 0);
+      const prevReturns = await tx.customerReturn.findMany({
+        where: { cooperativeId: coopId, salesOrderId: so.id, productId: String(productId) },
+      });
+      const prevReturned4 = prevReturns.reduce((s, r) => s + toQty4(r.quantity), 0);
+      if (qty4 > delivered4 - prevReturned4) {
+        throw Object.assign(
+          new Error(`Over-return prevented: max returnable quantity is ${fromQty4(Math.max(0, delivered4 - prevReturned4))}.`),
+          { status: 400 }
+        );
+      }
 
       const finalDisposition = disposition || 'RETURN_TO_STOCK';
       let movementId: string | null = null;

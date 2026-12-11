@@ -72,8 +72,17 @@ app.use(
   })
 );
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.disable('x-powered-by');
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  next();
+});
+
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 // Static uploads serving
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
@@ -103,20 +112,26 @@ app.get('/api/health', (_req, res) => {
   });
 });
 
-// Centralized Error Handler
+// Centralized Error Handler (sanitizes 5xx messages in production)
 app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-  console.error('Unhandled Application Error:', err);
-  res.status(err.status || 500).json({
-    error: err.message || 'An unexpected internal server error occurred.',
-  });
+  console.error('Unhandled Application Error:', err?.message || err);
+  const status = err?.status || 500;
+  const safeMessage =
+    process.env.NODE_ENV === 'production' && status >= 500
+      ? 'An unexpected internal server error occurred.'
+      : err?.message || 'An unexpected internal server error occurred.';
+  res.status(status).json({ error: safeMessage });
 });
 
-// Auto-seed fresh cloud databases on startup
+// Development-only optional auto-seed (disabled in production startup)
 const autoSeedIfNeeded = async () => {
+  if (process.env.NODE_ENV === 'production' || process.env.AUTO_SEED_ON_STARTUP !== 'true') {
+    return;
+  }
   try {
     const userCount = await prisma.user.count();
     if (userCount === 0) {
-      console.log('🌱 Fresh database detected on startup. Auto-seeding demo ecosystem...');
+      console.log('🌱 Fresh development database detected. Auto-seeding demo ecosystem...');
       await seedDatabase();
     }
   } catch (err: any) {

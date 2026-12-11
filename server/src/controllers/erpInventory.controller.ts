@@ -13,6 +13,7 @@ import {
   toQty4,
 } from '../services/inventory.service';
 import { fromPaise, toPaise } from '../services/finance.service';
+import { withSerializableRetry } from '../utils/prismaRetry';
 
 const getCoopId = async (req: AuthenticatedRequest): Promise<string> => {
   if ((req as any).cooperativeId) return (req as any).cooperativeId;
@@ -549,8 +550,9 @@ export const createReservation = async (req: AuthenticatedRequest, res: Response
       return;
     }
 
-    const reservation = await prisma.$transaction(
-      async (tx) => {
+    const reservation = await withSerializableRetry(() =>
+      prisma.$transaction(
+        async (tx) => {
         const balance = await tx.inventoryBalance.findUnique({
           where: {
             cooperativeId_productId_warehouseId: {
@@ -596,6 +598,7 @@ export const createReservation = async (req: AuthenticatedRequest, res: Response
         });
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }
+      )
     );
 
     res.status(201).json(reservation);

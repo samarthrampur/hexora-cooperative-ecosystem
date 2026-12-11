@@ -3,6 +3,7 @@ import { authenticate } from '../middleware/auth';
 import { requireWorkspace } from '../middleware/rbac';
 import { requireErpPermission } from '../services/erpPermission.service';
 import {
+  cancelSalesOrder,
   confirmSalesOrder,
   convertLeadToCustomer,
   convertQuotationToOrder,
@@ -34,6 +35,7 @@ router.post('/quotations/:id/convert', requireErpPermission('SALES', 'CREATE'), 
 router.get('/orders', requireErpPermission('SALES', 'VIEW'), getSalesOrders);
 router.post('/orders', requireErpPermission('SALES', 'CREATE'), createSalesOrder);
 router.post('/orders/:id/confirm', requireErpPermission('SALES', 'APPROVE'), confirmSalesOrder);
+router.post('/orders/:id/cancel', requireErpPermission('SALES', 'EDIT'), cancelSalesOrder);
 router.post('/orders/:id/dispatch', requireErpPermission('SALES', 'POST'), dispatchSalesOrder);
 router.post('/orders/:id/invoice', requireErpPermission('SALES', 'POST'), invoiceSalesOrder);
 

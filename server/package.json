@@ -6,15 +6,16 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "prisma generate && tsc",
-    "prestart": "prisma db push",
     "start": "node dist/index.js",
-    "db:push": "prisma db push",
-    "db:seed": "tsx src/prisma/seed.ts",
-    "db:setup": "prisma db push && tsx src/prisma/seed.ts",
     "prisma:generate": "prisma generate",
-    "prisma:push": "prisma db push",
-    "prisma:seed": "tsx src/prisma/seed.ts",
-    "prisma:studio": "prisma studio"
+    "migrate:status": "prisma migrate status",
+    "migrate:deploy": "prisma migrate deploy",
+    "dev:db:push": "prisma db push",
+    "dev:db:seed": "tsx src/prisma/seed.ts",
+    "dev:db:setup": "prisma db push && tsx src/prisma/seed.ts",
+    "prisma:studio": "prisma studio",
+    "test:unit": "tsx --test tests/erpFoundation.test.ts tests/wave2FinanceInventory.test.ts tests/wave3Domain.test.ts tests/wave31Hardening.test.ts",
+    "test:integration": "tsx --test tests/wave2Integration.test.ts"
   },
   "prisma": {
     "seed": "tsx src/prisma/seed.ts"

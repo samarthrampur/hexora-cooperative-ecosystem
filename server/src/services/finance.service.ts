@@ -16,10 +16,14 @@ export class FinanceDomainError extends Error {
 export const toPaise = (val: string | number | Prisma.Decimal | null | undefined): number => {
   if (val === null || val === undefined || val === '') return 0;
   const num = typeof val === 'object' ? Number(val.toString()) : Number(val);
-  if (!Number.isFinite(num)) {
-    throw new FinanceDomainError('Invalid numeric financial amount.');
+  if (!Number.isFinite(num) || Math.abs(num) > 1e11) {
+    throw new FinanceDomainError('Invalid or out-of-bounds financial amount.');
   }
-  return Math.round(num * 100);
+  const paise = Math.round(num * 100);
+  if (!Number.isSafeInteger(paise)) {
+    throw new FinanceDomainError('Financial amount exceeds safe integer precision.');
+  }
+  return paise;
 };
 
 export const fromPaise = (paise: number): string => {

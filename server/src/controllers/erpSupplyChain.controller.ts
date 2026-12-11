@@ -444,6 +444,25 @@ export const addShipmentTrackingOrPod = async (req: AuthenticatedRequest, res: R
       return;
     }
 
+    if (shipment.status === 'DELIVERED' || shipment.status === 'CANCELLED') {
+      res.status(400).json({ error: `Shipment is already ${shipment.status} and cannot be modified.` });
+      return;
+    }
+
+    const allowedNext: Record<string, string[]> = {
+      PLANNED: ['READY', 'DISPATCHED', 'IN_TRANSIT', 'CANCELLED'],
+      READY: ['DISPATCHED', 'IN_TRANSIT', 'CANCELLED'],
+      DISPATCHED: ['IN_TRANSIT', 'DELIVERED', 'DELAYED', 'FAILED'],
+      IN_TRANSIT: ['IN_TRANSIT', 'DELIVERED', 'DELAYED', 'FAILED'],
+      DELAYED: ['IN_TRANSIT', 'DELIVERED', 'FAILED'],
+      FAILED: ['READY', 'CANCELLED'],
+    };
+
+    if (status && allowedNext[shipment.status] && !allowedNext[shipment.status].includes(status)) {
+      res.status(400).json({ error: `Invalid shipment transition from ${shipment.status} to ${status}.` });
+      return;
+    }
+
     const updated = await prisma.$transaction(async (tx) => {
       await tx.shipmentTrackingEvent.create({
         data: {

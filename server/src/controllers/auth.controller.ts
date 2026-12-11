@@ -7,8 +7,11 @@ import prisma from '../prisma/client';
 import { AuthenticatedRequest } from '../middleware/auth';
 
 const generateToken = (userId: string): string => {
-  const secret = process.env.JWT_SECRET || 'hexora_fallback_secret_key';
-  return jwt.sign({ userId }, secret, { expiresIn: '7d' });
+  const secret = process.env.JWT_SECRET;
+  if (!secret && process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET must be configured in production.');
+  }
+  return jwt.sign({ userId }, secret || 'hexora_fallback_secret_key', { expiresIn: '7d' });
 };
 
 const normalizeContact = (channel: 'EMAIL' | 'PHONE', contact: string): string => {
@@ -139,6 +142,11 @@ export const sendOtp = async (req: Request, res: Response): Promise<void> => {
       }
 
       res.json({ message: `Verification OTP sent to ${normalized}.` });
+      return;
+    }
+
+    if (process.env.NODE_ENV === 'production') {
+      res.status(503).json({ error: 'SMS OTP provider is not configured.' });
       return;
     }
 
