@@ -1,24 +1,25 @@
 import { Response } from 'express';
 import prisma from '../prisma/client';
 import { AuthenticatedRequest } from '../middleware/auth';
+import { resolveAuthorizedCooperativeId } from '../services/erpPermission.service';
+import { recordAuditLog } from '../services/audit.service';
 
-const getUserCooperativeId = async (userId: string): Promise<string> => {
-  const membership = await prisma.member.findFirst({
-    where: { userId, status: 'ACTIVE' },
-    select: { cooperativeId: true },
-  });
-
-  if (membership) return membership.cooperativeId;
-
-  const coop = await prisma.cooperative.findFirst();
-  if (coop) return coop.id;
-  throw new Error('No cooperative organization registered in the system.');
+const getUserCooperativeId = async (userOrId: any): Promise<string> => {
+  if (typeof userOrId === 'string') {
+    const membership = await prisma.member.findFirst({
+      where: { userId: userOrId, status: 'ACTIVE' },
+      select: { cooperativeId: true },
+    });
+    if (membership) return membership.cooperativeId;
+    throw new Error('Organization access denied: No active cooperative membership.');
+  }
+  return resolveAuthorizedCooperativeId(userOrId);
 };
 
 // 1. ERP Dashboard Overview
 export const getERPDashboard = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
-    const coopId = await getUserCooperativeId(req.user.id);
+    const coopId = await getUserCooperativeId(req.user);
 
     const coop = await prisma.cooperative.findUnique({
       where: { id: coopId },
@@ -278,6 +279,17 @@ export const updateTaskStatus = async (req: AuthenticatedRequest, res: Response)
         status,
         completedAt: status === 'COMPLETED' ? new Date() : null,
       },
+    });
+
+    await recordAuditLog({
+      userId: req.user.id,
+      cooperativeId: updated.cooperativeId,
+      module: 'PROJECTS_TASKS',
+      action: status,
+      entity: 'Task',
+      recordId: taskId,
+      details: `Updated task "${updated.title}" status to ${status}`,
+      ipAddress: req.ip,
     });
 
     res.json(updated);
@@ -849,7 +861,7 @@ export const recordMemberSavingsTransaction = async (req: AuthenticatedRequest, 
 // 17. Role-Specific Cooperative Admin Overview (Phase 5)
 export const getAdminERPOverview = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
-    const coopId = await getUserCooperativeId(req.user.id);
+    const coopId = await getUserCooperativeId(req.user);
 
     const [
       coop,
@@ -1072,6 +1084,18 @@ export const reviewLoanApplication = async (req: AuthenticatedRequest, res: Resp
       return updated;
     });
 
+    await recordAuditLog({
+      userId: req.user.id,
+      cooperativeId: loan.cooperativeId,
+      module: 'COOPERATIVE_GOVERNANCE',
+      action: status,
+      entity: 'CooperativeLoan',
+      recordId: loanId,
+      details: `${status} loan for ${loan.member.membershipId} (₹${loan.principalAmount})`,
+      reason: reviewNotes,
+      ipAddress: req.ip,
+    });
+
     res.json(updatedLoan);
   } catch (error: any) {
     console.error('reviewLoanApplication Error:', error);
@@ -1112,6 +1136,17 @@ export const reviewMemberStatus = async (req: AuthenticatedRequest, res: Respons
     } catch (notifErr) {
       console.warn('Non-blocking member status notification failed:', notifErr);
     }
+
+    await recordAuditLog({
+      userId: req.user.id,
+      cooperativeId: updated.cooperativeId,
+      module: 'COOPERATIVE_GOVERNANCE',
+      action: status,
+      entity: 'Member',
+      recordId: memberId,
+      details: `Updated member ${updated.membershipId} status to ${status}`,
+      ipAddress: req.ip,
+    });
 
     res.json(updated);
   } catch (error: any) {

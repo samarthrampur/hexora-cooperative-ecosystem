@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 
@@ -36,6 +36,29 @@ import { FinancialLedgers } from './pages/erp/FinancialLedgers';
 import { DocumentArchive } from './pages/erp/DocumentArchive';
 import { HardwareDevices } from './pages/erp/HardwareDevices';
 import { AssignTrainingDirective } from './pages/erp/AssignTrainingDirective';
+
+// Lazy-loaded ERP Enterprise Foundation & Planned Modules (Wave 1)
+const ApprovalCenter = React.lazy(() =>
+  import('./pages/erp/ApprovalCenter').then((m) => ({ default: m.ApprovalCenter }))
+);
+const ModuleConfigPage = React.lazy(() =>
+  import('./pages/erp/ModuleConfigPage').then((m) => ({ default: m.ModuleConfigPage }))
+);
+const GovernanceAdminPage = React.lazy(() =>
+  import('./pages/erp/GovernanceAdminPage').then((m) => ({ default: m.GovernanceAdminPage }))
+);
+const GlobalSearchPage = React.lazy(() =>
+  import('./pages/erp/GlobalSearchPage').then((m) => ({ default: m.GlobalSearchPage }))
+);
+const PlannedModulePage = React.lazy(() =>
+  import('./pages/erp/PlannedModulePage').then((m) => ({ default: m.PlannedModulePage }))
+);
+const FinanceWorkspacePage = React.lazy(() => import('./pages/erp/FinanceWorkspacePage'));
+const InventoryWorkspacePage = React.lazy(() => import('./pages/erp/InventoryWorkspacePage'));
+const ProcurementWorkspacePage = React.lazy(() => import('./pages/erp/ProcurementWorkspacePage'));
+const SalesCrmWorkspacePage = React.lazy(() => import('./pages/erp/SalesCrmWorkspacePage'));
+const SupplyChainWorkspacePage = React.lazy(() => import('./pages/erp/SupplyChainWorkspacePage'));
+const LogisticsWorkspacePage = React.lazy(() => import('./pages/erp/LogisticsWorkspacePage'));
 
 // Employment Pages
 import { EmploymentDashboard } from './pages/employment/EmploymentDashboard';
@@ -117,6 +140,20 @@ export const App: React.FC = () => {
         <Route path="documents" element={<DocumentArchive />} />
         <Route path="hardware" element={<HardwareDevices />} />
         <Route path="assign-training" element={<AssignTrainingDirective />} />
+        <Route path="approvals" element={<Suspense fallback={null}><ApprovalCenter /></Suspense>} />
+        <Route path="modules" element={<Suspense fallback={null}><ModuleConfigPage /></Suspense>} />
+        <Route path="governance-admin" element={<Suspense fallback={null}><GovernanceAdminPage /></Suspense>} />
+        <Route path="search" element={<Suspense fallback={null}><GlobalSearchPage /></Suspense>} />
+        <Route path="supply-chain" element={<Suspense fallback={null}><SupplyChainWorkspacePage /></Suspense>} />
+        <Route path="procurement" element={<Suspense fallback={null}><ProcurementWorkspacePage /></Suspense>} />
+        <Route path="inventory" element={<Suspense fallback={null}><InventoryWorkspacePage /></Suspense>} />
+        <Route path="logistics" element={<Suspense fallback={null}><LogisticsWorkspacePage /></Suspense>} />
+        <Route path="finance-gl" element={<Suspense fallback={null}><FinanceWorkspacePage /></Suspense>} />
+        <Route path="hr-payroll" element={<Suspense fallback={null}><PlannedModulePage moduleKey="hr-payroll" /></Suspense>} />
+        <Route path="sales-crm" element={<Suspense fallback={null}><SalesCrmWorkspacePage /></Suspense>} />
+        <Route path="manufacturing" element={<Suspense fallback={null}><PlannedModulePage moduleKey="manufacturing" /></Suspense>} />
+        <Route path="assets-projects" element={<Suspense fallback={null}><PlannedModulePage moduleKey="assets-projects" /></Suspense>} />
+        <Route path="bi-reports" element={<Suspense fallback={null}><PlannedModulePage moduleKey="bi-reports" /></Suspense>} />
         <Route index element={<Navigate to="dashboard" replace />} />
       </Route>
 

@@ -101,15 +101,24 @@ model Notification {
 }
 
 model AuditLog {
-  id        String   @id @default(uuid())
-  userId    String?
-  action    String
-  entity    String
-  details   String?
-  ipAddress String?
-  createdAt DateTime @default(now())
+  id            String   @id @default(uuid())
+  userId        String?
+  cooperativeId String?
+  module        String?
+  action        String
+  entity        String
+  recordId      String?
+  details       String?
+  previousJson  String?
+  newJson       String?
+  reason        String?
+  ipAddress     String?
+  createdAt     DateTime @default(now())
 
-  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([cooperativeId, createdAt])
+  @@index([module, action])
 }
 
 // ==========================================
@@ -303,6 +312,55 @@ model Cooperative {
   trainingAssignments CooperativeTrainingAssignment[]
   loans              CooperativeLoan[]
   memberLedgerEntries MemberLedgerEntry[]
+  branches           Branch[]
+  moduleConfigs      OrganizationModuleConfig[]
+  erpRoleAssignments ErpRoleAssignment[]
+  approvalWorkflows  ApprovalWorkflow[]
+  approvalRequests   ApprovalRequest[]
+  chartOfAccounts    ChartOfAccount[]
+  financialYears     FinancialYear[]
+  accountingPeriods  AccountingPeriod[]
+  journalEntries     JournalEntry[]
+  financeParties     FinanceParty[]
+  financeInvoices    FinanceInvoice[]
+  financePayments    FinancePayment[]
+  bankAccounts       BankAccount[]
+  budgetAllocations  BudgetAllocation[]
+  financialConfig    FinancialConfig?
+  productCategories  ProductCategory[]
+  unitsOfMeasure     UnitOfMeasure[]
+  products           Product[]
+  warehouses         Warehouse[]
+  productBatches     ProductBatch[]
+  inventoryBalances  InventoryBalance[]
+  inventoryMovements InventoryMovement[]
+  stockReservations  StockReservation[]
+  stockTransfers     StockTransfer[]
+  stockCounts        StockCount[]
+  supplierProducts   SupplierProduct[]
+  supplierAgreements SupplierAgreement[]
+  purchaseRequisitions PurchaseRequisition[]
+  rfqs               RequestForQuotation[]
+  supplierQuotations SupplierQuotation[]
+  purchaseOrders     PurchaseOrder[]
+  goodsReceipts      GoodsReceipt[]
+  qualityInspections QualityInspection[]
+  invoiceMatches     InvoiceMatch[]
+  supplierReturns    SupplierReturn[]
+  leads              Lead[]
+  opportunities      Opportunity[]
+  customerActivities CustomerActivity[]
+  priceLists         PriceList[]
+  salesQuotations    SalesQuotation[]
+  salesOrders        SalesOrder[]
+  fulfilmentOrders   FulfilmentOrder[]
+  customerReturns    CustomerReturn[]
+  storageLocations   StorageLocation[]
+  demandForecasts    DemandForecast[]
+  replenishments     ReplenishmentRecommendation[]
+  transporters       Transporter[]
+  vehicles           Vehicle[]
+  shipments          Shipment[]
 }
 
 model Member {
@@ -333,11 +391,16 @@ model Member {
 model Department {
   id            String       @id @default(uuid())
   cooperativeId String
+  code          String?
   name          String
   description   String?
   headMemberId  String?
+  branchId      String?
+  budgetAmount  Decimal?     @db.Decimal(14, 2)
+  isActive      Boolean      @default(true)
 
   cooperative   Cooperative  @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  branch        Branch?      @relation(fields: [branchId], references: [id], onDelete: SetNull)
   members       Member[]
 }
 
@@ -679,4 +742,1244 @@ model MemberLedgerEntry {
   member          Member      @relation(fields: [memberId], references: [id], onDelete: Cascade)
 
   @@index([memberId, recordedAt])
+}
+
+// ==========================================
+// 6. ENTERPRISE ERP FOUNDATION (WAVE 1)
+// ==========================================
+
+model Branch {
+  id            String       @id @default(uuid())
+  cooperativeId String
+  code          String
+  name          String
+  type          String       @default("REGIONAL") // HEAD_OFFICE, REGIONAL, WAREHOUSE, PROCESSING_UNIT, RETAIL
+  address       String?
+  city          String?
+  state         String?
+  phone         String?
+  email         String?
+  isHeadOffice  Boolean      @default(false)
+  isActive      Boolean      @default(true)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  cooperative   Cooperative  @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  departments   Department[]
+
+  @@unique([cooperativeId, code])
+  @@index([cooperativeId])
+}
+
+model OrganizationModuleConfig {
+  id            String      @id @default(uuid())
+  cooperativeId String
+  moduleKey     String
+  moduleName    String
+  category      String      // OVERVIEW, COOPERATIVE, FINANCE, HR, SUPPLY_CHAIN, SALES, MANUFACTURING, OPERATIONS, INTELLIGENCE, ADMIN
+  isEnabled     Boolean     @default(true)
+  status        String      @default("ACTIVE") // ACTIVE, BETA, PLANNED
+  configJson    String?
+  updatedById   String?
+  updatedAt     DateTime    @updatedAt
+
+  cooperative   Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+
+  @@unique([cooperativeId, moduleKey])
+  @@index([cooperativeId])
+}
+
+model ErpRoleAssignment {
+  id              String      @id @default(uuid())
+  cooperativeId   String
+  userId          String
+  erpRole         String      // COOPERATIVE_ADMIN, EXECUTIVE_MANAGER, FINANCE_OFFICER, HR_MANAGER, SUPPLY_CHAIN_MANAGER, AUDITOR, READ_ONLY_VIEWER, etc.
+  permissionsJson String      // JSON array of "MODULE:ACTION" or "*:*"
+  branchId        String?
+  isActive        Boolean     @default(true)
+  assignedAt      DateTime    @default(now())
+
+  cooperative     Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+
+  @@unique([cooperativeId, userId, erpRole])
+  @@index([userId, cooperativeId])
+}
+
+model ApprovalWorkflow {
+  id                 String            @id @default(uuid())
+  cooperativeId      String
+  moduleKey          String
+  name               String
+  minAmount          Decimal?          @db.Decimal(14, 2)
+  maxAmount          Decimal?          @db.Decimal(14, 2)
+  requiredRole       String            @default("COOPERATIVE_ADMIN")
+  requireTwoStep     Boolean           @default(false)
+  preventSelfApprove Boolean           @default(true)
+  isActive           Boolean           @default(true)
+  createdAt          DateTime          @default(now())
+
+  cooperative        Cooperative       @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  requests           ApprovalRequest[]
+
+  @@index([cooperativeId, moduleKey])
+}
+
+model ApprovalRequest {
+  id            String            @id @default(uuid())
+  cooperativeId String
+  workflowId    String?
+  moduleKey     String
+  entityType    String
+  entityId      String
+  title         String
+  description   String?
+  amount        Decimal?          @db.Decimal(14, 2)
+  requestedById String
+  assignedRole  String            @default("COOPERATIVE_ADMIN")
+  status        String            @default("PENDING") // PENDING, APPROVED, REJECTED, RETURNED, CANCELLED
+  currentStep   Int               @default(1)
+  totalSteps    Int               @default(1)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  cooperative   Cooperative       @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  workflow      ApprovalWorkflow? @relation(fields: [workflowId], references: [id], onDelete: SetNull)
+  actions       ApprovalAction[]
+
+  @@index([cooperativeId, status])
+  @@index([entityType, entityId])
+}
+
+model ApprovalAction {
+  id          String          @id @default(uuid())
+  requestId   String
+  actorUserId String
+  action      String          // APPROVED, REJECTED, RETURNED, COMMENTED
+  comments    String?
+  stepNumber  Int             @default(1)
+  actedAt     DateTime        @default(now())
+
+  request     ApprovalRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId])
+}
+
+
+// ==========================================
+// WAVE 2 (PHASE 3): FINANCE & ACCOUNTING FOUNDATION
+// ==========================================
+
+model ChartOfAccount {
+  id            String              @id @default(uuid())
+  cooperativeId String
+  code          String
+  name          String
+  category      String              // ASSET, LIABILITY, EQUITY, INCOME, EXPENSE
+  accountType   String              // CASH, BANK, RECEIVABLE, INVENTORY, FIXED_ASSET, PAYABLE, TAX_PAYABLE, EQUITY, REVENUE, DIRECT_EXPENSE, OPERATING_EXPENSE
+  parentId      String?
+  description   String?
+  isActive      Boolean             @default(true)
+  isSystem      Boolean             @default(false)
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  cooperative   Cooperative         @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  parent        ChartOfAccount?     @relation("AccountHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children      ChartOfAccount[]    @relation("AccountHierarchy")
+  journalLines  JournalEntryLine[]
+  bankAccounts  BankAccount[]
+  budgets       BudgetAllocation[]
+
+  @@unique([cooperativeId, code])
+  @@index([cooperativeId, category])
+}
+
+model FinancialYear {
+  id            String             @id @default(uuid())
+  cooperativeId String
+  name          String             // e.g. FY 2026-27
+  startDate     DateTime
+  endDate       DateTime
+  status        String             @default("OPEN") // OPEN, CLOSED
+  isCurrent     Boolean            @default(false)
+  createdAt     DateTime           @default(now())
+
+  cooperative   Cooperative        @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  periods       AccountingPeriod[]
+  journalEntries JournalEntry[]
+  budgets       BudgetAllocation[]
+
+  @@unique([cooperativeId, name])
+  @@index([cooperativeId, isCurrent])
+}
+
+model AccountingPeriod {
+  id              String         @id @default(uuid())
+  cooperativeId   String
+  financialYearId String
+  name            String         // e.g. Apr 2026
+  periodNumber    Int
+  startDate       DateTime
+  endDate         DateTime
+  status          String         @default("OPEN") // OPEN, CLOSED
+  closedById      String?
+  closedAt        DateTime?
+
+  cooperative     Cooperative    @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  financialYear   FinancialYear  @relation(fields: [financialYearId], references: [id], onDelete: Cascade)
+  journalEntries  JournalEntry[]
+
+  @@unique([financialYearId, periodNumber])
+  @@index([cooperativeId, status])
+}
+
+model JournalEntry {
+  id                 String             @id @default(uuid())
+  cooperativeId      String
+  branchId           String?
+  financialYearId    String?
+  accountingPeriodId String?
+  entryNumber        String
+  entryDate          DateTime           @default(now())
+  description        String
+  referenceNumber    String?
+  idempotencyKey     String?
+  sourceModule       String             @default("FINANCE") // FINANCE, AP, AR, CASH_BANK, INVENTORY, OPENING
+  sourceRecordId     String?
+  status             String             @default("DRAFT") // DRAFT, SUBMITTED, APPROVED, POSTED, REJECTED, REVERSED
+  createdById        String
+  approvedById       String?
+  postedById         String?
+  postedAt           DateTime?
+  reversedEntryId    String?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  cooperative        Cooperative        @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  financialYear      FinancialYear?     @relation(fields: [financialYearId], references: [id], onDelete: SetNull)
+  accountingPeriod   AccountingPeriod?  @relation(fields: [accountingPeriodId], references: [id], onDelete: SetNull)
+  lines              JournalEntryLine[]
+
+  @@unique([cooperativeId, entryNumber])
+  @@unique([cooperativeId, idempotencyKey])
+  @@index([cooperativeId, status, entryDate])
+}
+
+model JournalEntryLine {
+  id             String         @id @default(uuid())
+  journalEntryId String
+  accountId      String
+  departmentId   String?
+  debit          Decimal        @default(0) @db.Decimal(14, 2)
+  credit         Decimal        @default(0) @db.Decimal(14, 2)
+  description    String?
+
+  journalEntry   JournalEntry   @relation(fields: [journalEntryId], references: [id], onDelete: Cascade)
+  account        ChartOfAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@index([journalEntryId])
+  @@index([accountId])
+}
+
+model FinanceParty {
+  id                  String           @id @default(uuid())
+  cooperativeId       String
+  branchId            String?
+  linkedMemberId      String?
+  partyType           String           // SUPPLIER, CUSTOMER, BOTH
+  partyClassification String?          // PRODUCER, COOPERATIVE_MEMBER, WHOLESALER, RETAILER, INSTITUTIONAL, LOCAL_VENDOR
+  code                String
+  name                String
+  displayName         String?
+  contactPerson       String?
+  gstin               String?
+  pan                 String?
+  email               String?
+  phone               String?
+  address             String?
+  billingAddress      String?
+  shippingAddress     String?
+  paymentTerms        String?          // e.g. NET_30, IMMEDIATE
+  creditLimit         Decimal          @default(0) @db.Decimal(14, 2)
+  creditStatus        String           @default("GOOD") // GOOD, ON_HOLD, BLOCKED
+  approvalStatus      String           @default("APPROVED") // PENDING, APPROVED, REJECTED
+  currency            String           @default("INR")
+  isActive            Boolean          @default(true)
+  createdAt           DateTime         @default(now())
+
+  cooperative         Cooperative      @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  invoices            FinanceInvoice[]
+  payments            FinancePayment[]
+
+  @@unique([cooperativeId, code])
+  @@index([cooperativeId, partyType])
+}
+
+model FinanceInvoice {
+  id             String           @id @default(uuid())
+  cooperativeId  String
+  partyId        String
+  invoiceType    String           // PAYABLE, RECEIVABLE
+  invoiceNumber  String
+  invoiceDate    DateTime         @default(now())
+  dueDate        DateTime
+  subtotal       Decimal          @db.Decimal(14, 2)
+  taxAmount      Decimal          @default(0) @db.Decimal(14, 2)
+  totalAmount    Decimal          @db.Decimal(14, 2)
+  paidAmount     Decimal          @default(0) @db.Decimal(14, 2)
+  accountId      String           // Expense/Asset account for AP, Income account for AR
+  hsnSacCode     String?
+  taxRate        Decimal          @default(0) @db.Decimal(5, 2)
+  status         String           @default("POSTED") // DRAFT, POSTED, PARTIAL, PAID, OVERDUE, VOID
+  journalEntryId String?
+  idempotencyKey String?
+  notes          String?
+  createdById    String
+  createdAt      DateTime         @default(now())
+
+  cooperative    Cooperative      @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  party          FinanceParty     @relation(fields: [partyId], references: [id], onDelete: Restrict)
+  payments       FinancePayment[]
+
+  @@unique([cooperativeId, invoiceType, invoiceNumber])
+  @@index([cooperativeId, invoiceType, status])
+}
+
+model FinancePayment {
+  id              String         @id @default(uuid())
+  cooperativeId   String
+  partyId         String
+  invoiceId       String?
+  bankAccountId   String?
+  paymentType     String         // PAYABLE_PAYMENT, RECEIVABLE_RECEIPT
+  paymentNumber   String
+  paymentDate     DateTime       @default(now())
+  amount          Decimal        @db.Decimal(14, 2)
+  mode            String         @default("BANK_TRANSFER") // CASH, BANK_TRANSFER, UPI, CHEQUE
+  referenceNumber String?
+  journalEntryId  String?
+  idempotencyKey  String?
+  createdById     String
+  createdAt       DateTime       @default(now())
+
+  cooperative     Cooperative    @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  party           FinanceParty   @relation(fields: [partyId], references: [id], onDelete: Restrict)
+  invoice         FinanceInvoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+
+  @@unique([cooperativeId, paymentNumber])
+  @@index([cooperativeId, paymentType])
+}
+
+model BankAccount {
+  id                  String         @id @default(uuid())
+  cooperativeId       String
+  branchId            String?
+  accountName         String
+  accountType         String         @default("BANK") // CASH, BANK
+  bankName            String?
+  accountNumberMasked String?
+  ifscCode            String?
+  glAccountId         String
+  openingBalance      Decimal        @default(0) @db.Decimal(14, 2)
+  isActive            Boolean        @default(true)
+  createdAt           DateTime       @default(now())
+
+  cooperative         Cooperative    @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  glAccount           ChartOfAccount @relation(fields: [glAccountId], references: [id], onDelete: Restrict)
+
+  @@index([cooperativeId])
+}
+
+model BudgetAllocation {
+  id              String         @id @default(uuid())
+  cooperativeId   String
+  financialYearId String
+  departmentId    String?
+  branchId        String?
+  accountId       String
+  name            String
+  plannedAmount   Decimal        @db.Decimal(14, 2)
+  revisedAmount   Decimal?       @db.Decimal(14, 2)
+  status          String         @default("APPROVED") // DRAFT, APPROVED
+  approvedById    String?
+  createdAt       DateTime       @default(now())
+
+  cooperative     Cooperative    @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  financialYear   FinancialYear  @relation(fields: [financialYearId], references: [id], onDelete: Cascade)
+  account         ChartOfAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@index([cooperativeId, financialYearId])
+}
+
+model FinancialConfig {
+  id                          String      @id @default(uuid())
+  cooperativeId               String      @unique
+  currency                    String      @default("INR")
+  gstin                       String?
+  defaultCgstRate             Decimal     @default(0) @db.Decimal(5, 2)
+  defaultSgstRate             Decimal     @default(0) @db.Decimal(5, 2)
+  defaultIgstRate             Decimal     @default(0) @db.Decimal(5, 2)
+  inventoryAssetAccountId     String?
+  inventoryAdjustmentAccountId String?
+  openingInventoryAccountId   String?
+  inventoryLossAccountId      String?
+  cogsAccountId               String?
+  apControlAccountId          String?
+  arControlAccountId          String?
+  cashAccountId               String?
+  grniAccountId               String?
+  wipAccountId                String?
+  internalExpenseAccountId    String?
+  salesRevenueAccountId       String?
+  freightExpenseAccountId     String?
+  taxPayableAccountId         String?
+  updatedAt                   DateTime    @updatedAt
+
+  cooperative                 Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+}
+
+// ==========================================
+// WAVE 2 (PHASE 4): PRODUCT & INVENTORY FOUNDATION
+// ==========================================
+
+model ProductCategory {
+  id            String            @id @default(uuid())
+  cooperativeId String
+  code          String
+  name          String
+  parentId      String?
+  description   String?
+  isActive      Boolean           @default(true)
+  createdAt     DateTime          @default(now())
+
+  cooperative   Cooperative       @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  parent        ProductCategory?  @relation("ProductCategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children      ProductCategory[] @relation("ProductCategoryTree")
+  products      Product[]
+
+  @@unique([cooperativeId, code])
+  @@index([cooperativeId])
+}
+
+model UnitOfMeasure {
+  id               String          @id @default(uuid())
+  cooperativeId    String
+  code             String
+  name             String
+  symbol           String
+  category         String          // COUNT, WEIGHT, VOLUME, LENGTH, PACK
+  isBaseUnit       Boolean         @default(true)
+  baseUnitId       String?
+  conversionFactor Decimal         @default(1) @db.Decimal(14, 6)
+  isActive         Boolean         @default(true)
+
+  cooperative      Cooperative     @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  baseUnit         UnitOfMeasure?  @relation("UomConversion", fields: [baseUnitId], references: [id], onDelete: SetNull)
+  derivedUnits     UnitOfMeasure[] @relation("UomConversion")
+  products         Product[]
+
+  @@unique([cooperativeId, code])
+  @@index([cooperativeId])
+}
+
+model Product {
+  id             String             @id @default(uuid())
+  cooperativeId  String
+  sku            String
+  name           String
+  description    String?
+  categoryId     String?
+  productType    String             @default("TRADING_GOODS") // RAW_MATERIAL, FINISHED_GOODS, SEMI_FINISHED, CONSUMABLES, SPARE_PARTS, TRADING_GOODS, SERVICE
+  baseUomId      String
+  purchasePrice  Decimal            @default(0) @db.Decimal(14, 2)
+  sellingPrice   Decimal            @default(0) @db.Decimal(14, 2)
+  hsnSacCode     String?
+  taxRate        Decimal            @default(0) @db.Decimal(5, 2)
+  barcode        String?
+  minStockLevel  Decimal            @default(0) @db.Decimal(14, 4)
+  maxStockLevel  Decimal            @default(0) @db.Decimal(14, 4)
+  safetyStock    Decimal            @default(0) @db.Decimal(14, 4)
+  reorderPoint   Decimal            @default(0) @db.Decimal(14, 4)
+  trackBatch     Boolean            @default(false)
+  trackSerial    Boolean            @default(false)
+  trackExpiry    Boolean            @default(false)
+  isActive       Boolean            @default(true)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  cooperative    Cooperative        @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  category       ProductCategory?   @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  baseUom        UnitOfMeasure      @relation(fields: [baseUomId], references: [id], onDelete: Restrict)
+  batches        ProductBatch[]
+  balances       InventoryBalance[]
+  movements      InventoryMovement[]
+  reservations   StockReservation[]
+  transfers      StockTransfer[]
+  counts         StockCount[]
+
+  @@unique([cooperativeId, sku])
+  @@index([cooperativeId, productType])
+}
+
+model Warehouse {
+  id                String             @id @default(uuid())
+  cooperativeId     String
+  branchId          String?
+  code              String
+  name              String
+  location          String?
+  managerName       String?
+  capacity          Decimal?           @db.Decimal(14, 2)
+  description       String?
+  isActive          Boolean            @default(true)
+  createdAt         DateTime           @default(now())
+
+  cooperative       Cooperative        @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  batches           ProductBatch[]
+  balances          InventoryBalance[]
+  movements         InventoryMovement[]
+  reservations      StockReservation[]
+  outgoingTransfers StockTransfer[]    @relation("TransferSourceWarehouse")
+  incomingTransfers StockTransfer[]    @relation("TransferDestWarehouse")
+  counts            StockCount[]
+
+  @@unique([cooperativeId, code])
+  @@index([cooperativeId])
+}
+
+model ProductBatch {
+  id               String      @id @default(uuid())
+  cooperativeId    String
+  productId        String
+  warehouseId      String
+  batchNumber      String
+  lotNumber        String?
+  manufacturedDate DateTime?
+  expiryDate       DateTime?
+  quantity         Decimal     @default(0) @db.Decimal(14, 4)
+  status           String      @default("ACTIVE") // ACTIVE, QUARANTINED, EXPIRED
+  createdAt        DateTime    @default(now())
+
+  cooperative      Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  product          Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  warehouse        Warehouse   @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+
+  @@unique([cooperativeId, productId, warehouseId, batchNumber])
+  @@index([cooperativeId, status])
+}
+
+model InventoryBalance {
+  id             String      @id @default(uuid())
+  cooperativeId  String
+  productId      String
+  warehouseId    String
+  physicalQty    Decimal     @default(0) @db.Decimal(14, 4)
+  reservedQty    Decimal     @default(0) @db.Decimal(14, 4)
+  quarantinedQty Decimal     @default(0) @db.Decimal(14, 4)
+  damagedQty     Decimal     @default(0) @db.Decimal(14, 4)
+  inTransitQty   Decimal     @default(0) @db.Decimal(14, 4)
+  avgUnitCost    Decimal     @default(0) @db.Decimal(14, 4)
+  totalValue     Decimal     @default(0) @db.Decimal(14, 2)
+  updatedAt      DateTime    @updatedAt
+
+  cooperative    Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  product        Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  warehouse      Warehouse   @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+
+  @@unique([cooperativeId, productId, warehouseId])
+  @@index([cooperativeId])
+}
+
+model InventoryMovement {
+  id              String      @id @default(uuid())
+  cooperativeId   String
+  productId       String
+  warehouseId     String
+  batchId         String?
+  movementType    String      // OPENING, RECEIPT, ISSUE, TRANSFER_OUT, TRANSFER_IN, ADJUSTMENT_IN, ADJUSTMENT_OUT, DAMAGE, EXPIRY, WRITE_OFF
+  quantity        Decimal     @db.Decimal(14, 4)
+  unitCost        Decimal     @default(0) @db.Decimal(14, 4)
+  totalCost       Decimal     @default(0) @db.Decimal(14, 2)
+  referenceNumber String?
+  idempotencyKey  String?
+  sourceModule    String      @default("INVENTORY")
+  sourceRecordId  String?
+  journalEntryId  String?
+  reason          String?
+  performedById   String
+  movementDate    DateTime    @default(now())
+  createdAt       DateTime    @default(now())
+
+  cooperative     Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  product         Product     @relation(fields: [productId], references: [id], onDelete: Restrict)
+  warehouse       Warehouse   @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+
+  @@unique([cooperativeId, idempotencyKey])
+  @@index([cooperativeId, productId, warehouseId])
+  @@index([cooperativeId, movementDate])
+}
+
+model StockReservation {
+  id           String      @id @default(uuid())
+  cooperativeId String
+  productId    String
+  warehouseId  String
+  quantity     Decimal     @db.Decimal(14, 4)
+  releasedQty  Decimal     @default(0) @db.Decimal(14, 4)
+  fulfilledQty Decimal     @default(0) @db.Decimal(14, 4)
+  sourceRef    String?
+  status       String      @default("ACTIVE") // ACTIVE, PARTIAL, RELEASED, FULFILLED, EXPIRED
+  expiresAt    DateTime?
+  createdById  String
+  createdAt    DateTime    @default(now())
+
+  cooperative  Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  product      Product     @relation(fields: [productId], references: [id], onDelete: Restrict)
+  warehouse    Warehouse   @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+
+  @@index([cooperativeId, status])
+}
+
+model StockTransfer {
+  id                     String      @id @default(uuid())
+  cooperativeId          String
+  transferNumber         String
+  sourceWarehouseId      String
+  destinationWarehouseId String
+  productId              String
+  quantity               Decimal     @db.Decimal(14, 4)
+  status                 String      @default("REQUESTED") // REQUESTED, APPROVED, IN_TRANSIT, RECEIVED, CANCELLED
+  requestedById          String
+  approvedById           String?
+  dispatchedAt           DateTime?
+  receivedAt             DateTime?
+  notes                  String?
+  createdAt              DateTime    @default(now())
+
+  cooperative            Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  sourceWarehouse        Warehouse   @relation("TransferSourceWarehouse", fields: [sourceWarehouseId], references: [id], onDelete: Restrict)
+  destinationWarehouse   Warehouse   @relation("TransferDestWarehouse", fields: [destinationWarehouseId], references: [id], onDelete: Restrict)
+  product                Product     @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@unique([cooperativeId, transferNumber])
+  @@index([cooperativeId, status])
+}
+
+model StockCount {
+  id             String      @id @default(uuid())
+  cooperativeId  String
+  countNumber    String
+  warehouseId    String
+  productId      String
+  expectedQty    Decimal     @db.Decimal(14, 4)
+  countedQty     Decimal     @db.Decimal(14, 4)
+  discrepancyQty Decimal     @db.Decimal(14, 4)
+  status         String      @default("PENDING_APPROVAL") // PENDING_APPROVAL, APPROVED, REJECTED
+  countedById    String
+  approvedById   String?
+  reason         String?
+  movementId     String?
+  createdAt      DateTime    @default(now())
+
+  cooperative    Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  warehouse      Warehouse   @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  product        Product     @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@unique([cooperativeId, countNumber])
+  @@index([cooperativeId, status])
+}
+
+
+// ==========================================
+// WAVE 3: PROCUREMENT, SRM, SALES, CRM, SCM, WAREHOUSE & LOGISTICS
+// ==========================================
+
+model SupplierProduct {
+  id            String      @id @default(uuid())
+  cooperativeId String
+  partyId       String
+  productId     String
+  supplierSku   String?
+  quotedPrice   Decimal     @db.Decimal(14, 2)
+  minOrderQty   Decimal     @default(1) @db.Decimal(14, 4)
+  leadTimeDays  Int         @default(7)
+  isPreferred   Boolean     @default(false)
+  effectiveFrom DateTime    @default(now())
+  effectiveTo   DateTime?
+
+  cooperative   Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+
+  @@unique([cooperativeId, partyId, productId])
+  @@index([cooperativeId, productId])
+}
+
+model SupplierAgreement {
+  id              String      @id @default(uuid())
+  cooperativeId   String
+  partyId         String
+  agreementNumber String
+  title           String
+  startDate       DateTime
+  endDate         DateTime
+  paymentTerms    String?
+  status          String      @default("ACTIVE") // DRAFT, ACTIVE, EXPIRED, TERMINATED
+  notes           String?
+  createdAt       DateTime    @default(now())
+
+  cooperative     Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+
+  @@unique([cooperativeId, agreementNumber])
+}
+
+model PurchaseRequisition {
+  id            String                    @id @default(uuid())
+  cooperativeId String
+  reqNumber     String
+  requestedById String
+  departmentId  String?
+  branchId      String?
+  warehouseId   String
+  requiredDate  DateTime
+  priority      String                    @default("NORMAL") // LOW, NORMAL, HIGH, URGENT
+  justification String?
+  status        String                    @default("DRAFT") // DRAFT, SUBMITTED, APPROVED, SOURCING, ORDERED, CLOSED, REJECTED, CANCELLED
+  approvedById  String?
+  createdAt     DateTime                  @default(now())
+  updatedAt     DateTime                  @updatedAt
+
+  cooperative   Cooperative               @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  lines         PurchaseRequisitionLine[]
+
+  @@unique([cooperativeId, reqNumber])
+  @@index([cooperativeId, status])
+}
+
+model PurchaseRequisitionLine {
+  id            String              @id @default(uuid())
+  requisitionId String
+  productId     String
+  requestedQty  Decimal             @db.Decimal(14, 4)
+  orderedQty    Decimal             @default(0) @db.Decimal(14, 4)
+  estimatedCost Decimal             @default(0) @db.Decimal(14, 2)
+
+  requisition   PurchaseRequisition @relation(fields: [requisitionId], references: [id], onDelete: Cascade)
+
+  @@index([requisitionId])
+}
+
+model RequestForQuotation {
+  id            String              @id @default(uuid())
+  cooperativeId String
+  rfqNumber     String
+  requisitionId String?
+  title         String
+  deadline      DateTime
+  terms         String?
+  status        String              @default("OPEN") // OPEN, CLOSED, AWARDED
+  createdById   String
+  createdAt     DateTime            @default(now())
+
+  cooperative   Cooperative         @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  quotations    SupplierQuotation[]
+
+  @@unique([cooperativeId, rfqNumber])
+}
+
+model SupplierQuotation {
+  id              String              @id @default(uuid())
+  cooperativeId   String
+  rfqId           String
+  partyId         String
+  quotationNumber String
+  productId       String
+  quantity        Decimal             @db.Decimal(14, 4)
+  unitPrice       Decimal             @db.Decimal(14, 2)
+  deliveryCharges Decimal             @default(0) @db.Decimal(14, 2)
+  totalLandedCost Decimal             @db.Decimal(14, 2)
+  leadTimeDays    Int                 @default(7)
+  paymentTerms    String?
+  status          String              @default("RECEIVED") // RECEIVED, SELECTED, REJECTED
+  selectionReason String?
+  createdAt       DateTime            @default(now())
+
+  cooperative     Cooperative         @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  rfq             RequestForQuotation @relation(fields: [rfqId], references: [id], onDelete: Cascade)
+
+  @@unique([cooperativeId, quotationNumber])
+  @@index([rfqId])
+}
+
+model PurchaseOrder {
+  id            String              @id @default(uuid())
+  cooperativeId String
+  poNumber      String
+  partyId       String
+  branchId      String?
+  departmentId  String?
+  warehouseId   String
+  requisitionId String?
+  quotationId   String?
+  orderDate     DateTime            @default(now())
+  expectedDate  DateTime
+  paymentTerms  String?
+  totalAmount   Decimal             @default(0) @db.Decimal(14, 2)
+  status        String              @default("DRAFT") // DRAFT, SUBMITTED, APPROVED, ISSUED, PARTIALLY_RECEIVED, FULLY_RECEIVED, CLOSED, CANCELLED
+  createdById   String
+  approvedById  String?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  cooperative   Cooperative         @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  lines         PurchaseOrderLine[]
+
+  @@unique([cooperativeId, poNumber])
+  @@index([cooperativeId, status])
+}
+
+model PurchaseOrderLine {
+  id              String        @id @default(uuid())
+  purchaseOrderId String
+  productId       String
+  orderedQty      Decimal       @db.Decimal(14, 4)
+  receivedQty     Decimal       @default(0) @db.Decimal(14, 4)
+  invoicedQty     Decimal       @default(0) @db.Decimal(14, 4)
+  unitPrice       Decimal       @db.Decimal(14, 2)
+  taxRate         Decimal       @default(0) @db.Decimal(5, 2)
+  lineTotal       Decimal       @db.Decimal(14, 2)
+
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+
+  @@index([purchaseOrderId])
+}
+
+model GoodsReceipt {
+  id              String             @id @default(uuid())
+  cooperativeId   String
+  grnNumber       String
+  purchaseOrderId String
+  partyId         String
+  warehouseId     String
+  deliveryRef     String?
+  receiptDate     DateTime           @default(now())
+  status          String             @default("PENDING_INSPECTION") // PENDING_INSPECTION, ACCEPTED, PARTIALLY_ACCEPTED, REJECTED
+  idempotencyKey  String?
+  receivedById    String
+  createdAt       DateTime           @default(now())
+
+  cooperative     Cooperative        @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  lines           GoodsReceiptLine[]
+
+  @@unique([cooperativeId, grnNumber])
+  @@unique([cooperativeId, idempotencyKey])
+  @@index([cooperativeId, purchaseOrderId])
+}
+
+model GoodsReceiptLine {
+  id             String       @id @default(uuid())
+  goodsReceiptId String
+  poLineId       String
+  productId      String
+  receivedQty    Decimal      @db.Decimal(14, 4)
+  acceptedQty    Decimal      @default(0) @db.Decimal(14, 4)
+  rejectedQty    Decimal      @default(0) @db.Decimal(14, 4)
+  batchNumber    String?
+  expiryDate     DateTime?
+  movementId     String?
+
+  goodsReceipt   GoodsReceipt @relation(fields: [goodsReceiptId], references: [id], onDelete: Cascade)
+
+  @@index([goodsReceiptId])
+}
+
+model QualityInspection {
+  id               String      @id @default(uuid())
+  cooperativeId    String
+  inspectionNumber String
+  goodsReceiptId   String
+  productId        String
+  batchNumber      String?
+  inspectedQty     Decimal     @db.Decimal(14, 4)
+  acceptedQty      Decimal     @default(0) @db.Decimal(14, 4)
+  rejectedQty      Decimal     @default(0) @db.Decimal(14, 4)
+  defectReason     String?
+  status           String      @default("PENDING") // PENDING, IN_PROGRESS, ACCEPTED, PARTIALLY_ACCEPTED, REJECTED
+  inspectorId      String?
+  inspectedAt      DateTime?
+  createdAt        DateTime    @default(now())
+
+  cooperative      Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+
+  @@unique([cooperativeId, inspectionNumber])
+  @@index([cooperativeId, goodsReceiptId])
+}
+
+model InvoiceMatch {
+  id               String      @id @default(uuid())
+  cooperativeId    String
+  matchNumber      String
+  purchaseOrderId  String
+  goodsReceiptId   String?
+  financeInvoiceId String
+  poAmount         Decimal     @db.Decimal(14, 2)
+  grnAmount        Decimal     @db.Decimal(14, 2)
+  invoiceAmount    Decimal     @db.Decimal(14, 2)
+  varianceAmount   Decimal     @default(0) @db.Decimal(14, 2)
+  status           String      @default("UNMATCHED") // UNMATCHED, PARTIALLY_MATCHED, MATCHED, DISCREPANCY, APPROVED, POSTED, REJECTED
+  approvedById     String?
+  journalEntryId   String?
+  createdAt        DateTime    @default(now())
+
+  cooperative      Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+
+  @@unique([cooperativeId, matchNumber])
+  @@index([cooperativeId, status])
+}
+
+model SupplierReturn {
+  id                String      @id @default(uuid())
+  cooperativeId     String
+  returnNumber      String
+  purchaseOrderId   String?
+  goodsReceiptId    String?
+  partyId           String
+  productId         String
+  warehouseId       String
+  quantity          Decimal     @db.Decimal(14, 4)
+  reason            String
+  isRejectedGoods   Boolean     @default(false)
+  status            String      @default("REQUESTED") // REQUESTED, APPROVED, DISPATCHED, ACKNOWLEDGED, CLOSED
+  movementId        String?
+  creditDebitAmount Decimal     @default(0) @db.Decimal(14, 2)
+  createdById       String
+  createdAt         DateTime    @default(now())
+
+  cooperative       Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+
+  @@unique([cooperativeId, returnNumber])
+}
+
+// --- SALES & CRM ---
+
+model Lead {
+  id                 String      @id @default(uuid())
+  cooperativeId      String
+  leadNumber         String
+  name               String
+  email              String?
+  phone              String?
+  source             String?
+  interestedProducts String?
+  estimatedValue     Decimal     @default(0) @db.Decimal(14, 2)
+  followUpDate       DateTime?
+  assignedToId       String?
+  status             String      @default("NEW") // NEW, CONTACTED, QUALIFIED, CONVERTED, LOST
+  convertedPartyId   String?
+  notes              String?
+  createdAt          DateTime    @default(now())
+
+  cooperative        Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+
+  @@unique([cooperativeId, leadNumber])
+}
+
+model Opportunity {
+  id                String      @id @default(uuid())
+  cooperativeId     String
+  oppNumber         String
+  leadId            String?
+  partyId           String?
+  title             String
+  estimatedValue    Decimal     @default(0) @db.Decimal(14, 2)
+  expectedCloseDate DateTime?
+  stage             String      @default("PROSPECTING") // PROSPECTING, PROPOSAL, NEGOTIATION, WON, LOST
+  probability       Int         @default(25)
+  assignedToId      String?
+  notes             String?
+  createdAt         DateTime    @default(now())
+
+  cooperative       Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+
+  @@unique([cooperativeId, oppNumber])
+}
+
+model CustomerActivity {
+  id            String      @id @default(uuid())
+  cooperativeId String
+  partyId       String?
+  leadId        String?
+  activityType  String      // CALL, MEETING, FOLLOW_UP, INQUIRY, SERVICE_COMPLAINT
+  subject       String
+  notes         String?
+  status        String      @default("OPEN") // OPEN, RESOLVED, CLOSED
+  dueDate       DateTime?
+  assignedToId  String?
+  createdAt     DateTime    @default(now())
+
+  cooperative   Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+
+  @@index([cooperativeId, activityType])
+}
+
+model PriceList {
+  id            String      @id @default(uuid())
+  cooperativeId String
+  code          String
+  name          String
+  partyId       String?
+  productId     String
+  unitPrice     Decimal     @db.Decimal(14, 2)
+  minQty        Decimal     @default(1) @db.Decimal(14, 4)
+  discountPct   Decimal     @default(0) @db.Decimal(5, 2)
+  effectiveFrom DateTime    @default(now())
+  effectiveTo   DateTime?
+  isActive      Boolean     @default(true)
+
+  cooperative   Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+
+  @@unique([cooperativeId, code])
+}
+
+model SalesQuotation {
+  id               String               @id @default(uuid())
+  cooperativeId    String
+  quoteNumber      String
+  partyId          String
+  warehouseId      String
+  validUntil       DateTime
+  totalAmount      Decimal              @default(0) @db.Decimal(14, 2)
+  status           String               @default("DRAFT") // DRAFT, SUBMITTED, APPROVED, SENT, ACCEPTED, REJECTED, EXPIRED, CONVERTED
+  convertedOrderId String?
+  createdById      String
+  createdAt        DateTime             @default(now())
+
+  cooperative      Cooperative          @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  lines            SalesQuotationLine[]
+
+  @@unique([cooperativeId, quoteNumber])
+}
+
+model SalesQuotationLine {
+  id          String         @id @default(uuid())
+  quotationId String
+  productId   String
+  quantity    Decimal        @db.Decimal(14, 4)
+  unitPrice   Decimal        @db.Decimal(14, 2)
+  discountPct Decimal        @default(0) @db.Decimal(5, 2)
+  lineTotal   Decimal        @db.Decimal(14, 2)
+
+  quotation   SalesQuotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+}
+
+model SalesOrder {
+  id                    String           @id @default(uuid())
+  cooperativeId         String
+  soNumber              String
+  partyId               String
+  branchId              String?
+  warehouseId           String
+  quotationId           String?
+  orderDate             DateTime         @default(now())
+  requestedDeliveryDate DateTime
+  totalAmount           Decimal          @default(0) @db.Decimal(14, 2)
+  status                String           @default("DRAFT") // DRAFT, SUBMITTED, APPROVED, CONFIRMED, PARTIALLY_FULFILLED, FULFILLED, CLOSED, CANCELLED
+  createdById           String
+  approvedById          String?
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+
+  cooperative           Cooperative      @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  lines                 SalesOrderLine[]
+
+  @@unique([cooperativeId, soNumber])
+  @@index([cooperativeId, status])
+}
+
+model SalesOrderLine {
+  id            String     @id @default(uuid())
+  salesOrderId  String
+  productId     String
+  orderedQty    Decimal    @db.Decimal(14, 4)
+  reservedQty   Decimal    @default(0) @db.Decimal(14, 4)
+  deliveredQty  Decimal    @default(0) @db.Decimal(14, 4)
+  invoicedQty   Decimal    @default(0) @db.Decimal(14, 4)
+  unitPrice     Decimal    @db.Decimal(14, 2)
+  discountPct   Decimal    @default(0) @db.Decimal(5, 2)
+  lineTotal     Decimal    @db.Decimal(14, 2)
+  reservationId String?
+
+  salesOrder    SalesOrder @relation(fields: [salesOrderId], references: [id], onDelete: Cascade)
+
+  @@index([salesOrderId])
+}
+
+model FulfilmentOrder {
+  id               String      @id @default(uuid())
+  cooperativeId    String
+  fulfilmentNumber String
+  salesOrderId     String
+  warehouseId      String
+  pickingStatus    String      @default("PENDING") // PENDING, PICKED, PACKED, DISPATCHED, DELIVERED
+  dispatchedQty    Decimal     @default(0) @db.Decimal(14, 4)
+  idempotencyKey   String?
+  deliveryRef      String?
+  dispatchedAt     DateTime?
+  createdById      String
+  createdAt        DateTime    @default(now())
+
+  cooperative      Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+
+  @@unique([cooperativeId, fulfilmentNumber])
+  @@unique([cooperativeId, idempotencyKey])
+}
+
+model CustomerReturn {
+  id               String      @id @default(uuid())
+  cooperativeId    String
+  rmaNumber        String
+  salesOrderId     String
+  financeInvoiceId String?
+  partyId          String
+  productId        String
+  warehouseId      String
+  quantity         Decimal     @db.Decimal(14, 4)
+  reason           String
+  disposition      String      @default("PENDING_INSPECTION") // PENDING_INSPECTION, RETURN_TO_STOCK, QUARANTINE, SCRAP
+  creditAmount     Decimal     @default(0) @db.Decimal(14, 2)
+  status           String      @default("REQUESTED") // REQUESTED, APPROVED, RECEIVED, INSPECTED, CLOSED
+  movementId       String?
+  createdById      String
+  createdAt        DateTime    @default(now())
+
+  cooperative      Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+
+  @@unique([cooperativeId, rmaNumber])
+}
+
+// --- SUPPLY CHAIN, WAREHOUSE OPS & LOGISTICS ---
+
+model StorageLocation {
+  id            String      @id @default(uuid())
+  cooperativeId String
+  warehouseId   String
+  code          String
+  zone          String?
+  aisle         String?
+  rack          String?
+  shelf         String?
+  bin           String?
+  locationType  String      @default("STORAGE") // RECEIVING, INSPECTION, STORAGE, QUARANTINE, DISPATCH
+  isActive      Boolean     @default(true)
+
+  cooperative   Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+
+  @@unique([cooperativeId, warehouseId, code])
+}
+
+model DemandForecast {
+  id                String      @id @default(uuid())
+  cooperativeId     String
+  productId         String
+  warehouseId       String
+  periodLabel       String
+  method            String      // MOVING_AVERAGE, WEIGHTED_MOVING_AVERAGE, MANUAL_OVERRIDE
+  historicalPeriods Int         @default(0)
+  forecastQty       Decimal     @db.Decimal(14, 4)
+  confidenceNote    String?
+  overrideReason    String?
+  createdById       String
+  createdAt         DateTime    @default(now())
+
+  cooperative       Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+}
+
+model ReplenishmentRecommendation {
+  id                String      @id @default(uuid())
+  cooperativeId     String
+  productId         String
+  warehouseId       String
+  availableQty      Decimal     @db.Decimal(14, 4)
+  incomingQty       Decimal     @db.Decimal(14, 4)
+  openDemandQty     Decimal     @db.Decimal(14, 4)
+  projectedQty      Decimal     @db.Decimal(14, 4)
+  recommendedQty    Decimal     @db.Decimal(14, 4)
+  suggestedPartyId  String?
+  reason            String
+  status            String      @default("OPEN") // OPEN, CONVERTED_TO_PR, CONVERTED_TO_TRF, DISMISSED
+  convertedRecordId String?
+  createdAt         DateTime    @default(now())
+
+  cooperative       Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+}
+
+model Transporter {
+  id            String      @id @default(uuid())
+  cooperativeId String
+  code          String
+  name          String
+  serviceArea   String?
+  transportType String      @default("ROAD") // ROAD, RAIL, COLD_CHAIN, LOCAL
+  contactPhone  String?
+  ratePerKm     Decimal     @default(0) @db.Decimal(10, 2)
+  isActive      Boolean     @default(true)
+
+  cooperative   Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+
+  @@unique([cooperativeId, code])
+}
+
+model Vehicle {
+  id            String      @id @default(uuid())
+  cooperativeId String
+  transporterId String
+  vehicleNumber String
+  vehicleType   String
+  capacityKg    Decimal     @default(0) @db.Decimal(10, 2)
+  status        String      @default("AVAILABLE") // AVAILABLE, IN_TRANSIT, MAINTENANCE
+
+  cooperative   Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+
+  @@unique([cooperativeId, vehicleNumber])
+}
+
+model Shipment {
+  id                String                  @id @default(uuid())
+  cooperativeId     String
+  shipmentNumber    String
+  shipmentType      String                  // INBOUND_PO, OUTBOUND_SO, TRANSFER, RETURN
+  referenceType     String
+  referenceId       String
+  origin            String
+  destination       String
+  transporterId     String?
+  vehicleId         String?
+  estimatedDelivery DateTime?
+  actualDelivery    DateTime?
+  trackingRef       String?
+  freightCost       Decimal                 @default(0) @db.Decimal(14, 2)
+  podReceiver       String?
+  podNotes          String?
+  podDeliveredQty   Decimal?                @db.Decimal(14, 4)
+  status            String                  @default("PLANNED") // PLANNED, READY, DISPATCHED, IN_TRANSIT, DELIVERED, DELAYED, FAILED, CANCELLED
+  createdById       String
+  createdAt         DateTime                @default(now())
+
+  cooperative       Cooperative             @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  trackingEvents    ShipmentTrackingEvent[]
+
+  @@unique([cooperativeId, shipmentNumber])
+  @@index([cooperativeId, status])
+}
+
+model ShipmentTrackingEvent {
+  id           String   @id @default(uuid())
+  shipmentId   String
+  status       String
+  location     String
+  notes        String?
+  recordedById String
+  eventTime    DateTime @default(now())
+
+  shipment     Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
+  @@index([shipmentId])
 }

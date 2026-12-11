@@ -8,6 +8,12 @@ import { seedDatabase } from './prisma/seed';
 import authRoutes from './routes/auth.routes';
 import lmsRoutes from './routes/lms.routes';
 import erpRoutes from './routes/erp.routes';
+import erpFoundationRoutes from './routes/erpFoundation.routes';
+import erpFinanceRoutes from './routes/erpFinance.routes';
+import erpInventoryRoutes from './routes/erpInventory.routes';
+import erpProcurementRoutes from './routes/erpProcurement.routes';
+import erpSalesRoutes from './routes/erpSales.routes';
+import erpSupplyChainRoutes from './routes/erpSupplyChain.routes';
 import employmentRoutes from './routes/employment.routes';
 import aiRoutes from './routes/ai.routes';
 import hardwareRoutes from './routes/hardware.routes';
@@ -61,7 +67,7 @@ app.use(
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin', 'X-Cooperative-Id'],
     exposedHeaders: ['Content-Disposition'],
   })
 );
@@ -75,6 +81,12 @@ app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 // Mount API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/lms', lmsRoutes);
+app.use('/api/erp/foundation', erpFoundationRoutes);
+app.use('/api/erp/finance', erpFinanceRoutes);
+app.use('/api/erp/inventory', erpInventoryRoutes);
+app.use('/api/erp/procurement', erpProcurementRoutes);
+app.use('/api/erp/sales', erpSalesRoutes);
+app.use('/api/erp/supply-chain', erpSupplyChainRoutes);
 app.use('/api/erp', erpRoutes);
 app.use('/api/employment', employmentRoutes);
 app.use('/api/ai', aiRoutes);
